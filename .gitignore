@@ -1,0 +1,87 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Config files with secrets
+envs
+.env
+.env.stage
+.env.stage.
+.env.keys
+.github/workflows/cicd_2.yml
+*.env.local
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Docker
+*.pid
+*.seed
+*.pid.lock
+
+# Comments
+comments.txt
+serveo.txt
+comands.txt
+
+# Documentation
+AI.md
+AGENTS.md
+Architecture.md
+payments.md
+signing.md
+*_issue.md
+
+# Database
+dev/postgres_data/
+dev/redis_data/
+dev/scripts/
+dev/database/migrations/
+dev/database/fixtures/
+dev/test_data
+dev/minio_data
+dev/img
+old_bot/
+old_html/
+tmp/
+output/
+dev/README-*
+dev/docker-compose*
+
+cloc.exe

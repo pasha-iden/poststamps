@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мастерская часов Кирилла Чернецкого</title>
+    <style>
+        :root { color-scheme: dark; --ink: #e8e8e7; --muted: #b2b3b1; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-width: 320px; overflow: hidden; background: #151617; color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
+        .hero { position: relative; isolation: isolate; display: grid; min-height: 100svh; overflow: hidden; place-items: center; background: #202122; }
+        #titanium { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; }
+        #vignette { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+        #watch-model { position: absolute; z-index: 1; right: 4%; top: 6%; width: 47%; height: 85%; touch-action: none; cursor: grab; }
+        #watch-model.is-dragging { cursor: grabbing; }
+        #watch-model:focus-visible { outline: 1px solid #b2b3b1; outline-offset: -8px; }
+        #watch-status { position: absolute; right: 4%; bottom: 5%; width: 47%; text-align: center; font-size: 11px; letter-spacing: .12em; color: #c0c0bd; pointer-events: none; }
+        .hero::before { position: absolute; z-index: 0; inset: 0; content: ""; pointer-events: none; opacity: .06; mix-blend-mode: soft-light; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='.75'/%3E%3C/svg%3E"); }
+        .hero::after { position: absolute; z-index: -1; inset: 0; content: ""; pointer-events: none; background: radial-gradient(circle at 50% 48%, transparent 0 24%, rgb(8 12 13 / 8%) 78%), linear-gradient(90deg, rgb(5 9 10 / 12%), transparent 28% 72%, rgb(5 9 10 / 12%)); }
+        .hero.shader-vignette::before, .hero.shader-vignette::after { display: none; }
+        .hero.vignette-disabled::before, .hero.vignette-disabled::after, .hero.vignette-disabled #vignette { display: none; }
+        .hero__content { position: relative; z-index: 1; width: min(100% - 24px, 430px); text-align: center; text-shadow: 0 1px 10px rgb(0 0 0 / 28%); }
+        .hero__eyebrow { margin: 0 0 9px; color: var(--muted); font-size: 5.5px; font-weight: 700; letter-spacing: .32em; text-transform: uppercase; }
+        h1 { margin: 0; font-family: "Arial Black", Impact, sans-serif; font-size: clamp(16px, 3.45vw, 32px); font-weight: 900; letter-spacing: .035em; line-height: 1; text-indent: .035em; }
+        h1 span { display: block; white-space: nowrap; }
+        .hero__caption { margin: 24.5px 0 0; color: var(--ink); font-size: 13px; letter-spacing: .08em; }
+        @media (min-width: 800px) { .hero__content { position: absolute; left: 5%; width: 43%; } h1 { font-size: clamp(20px, 2.4vw, 32px); } }
+        @media (max-width: 799px) {
+            body { overflow-y: auto; }
+            .hero { min-height: max(740px, 100svh); }
+            .hero__content { position: absolute; top: 9%; width: calc(100% - 32px); }
+            h1 { font-size: clamp(20px, 5.1vw, 32px); }
+            .hero__caption { max-width: 310px; margin: 24.5px auto 0; line-height: 1.6; }
+            #watch-model { top: 30%; right: 5%; width: 90%; height: 62%; }
+            #watch-status { right: 5%; width: 90%; bottom: 3%; }
+        }
+        @media (prefers-reduced-motion: reduce) { #titanium { display: none; } .hero { background: linear-gradient(135deg, #353738, #141516); } }
+    </style>
+</head>
+<body>
+    <main class="hero">
+        <canvas id="titanium" aria-hidden="true"></canvas>
+        <canvas id="vignette" aria-hidden="true"></canvas>
+        <canvas id="watch-model" tabindex="0" aria-label="Часы Геометрия. Перетаскивайте для вращения или используйте стрелки клавиатуры. Home — исходный ракурс."></canvas>
+        <p id="watch-status" role="status">Загрузка 3D-модели…</p>
+        <section class="hero__content" aria-label="Титановая поверхность">
+            <h1><span>Мастерская часов</span><span>Кирилла Чернецкого</span></h1>
+            <p class="hero__caption">Уникальные часы ручной работы из России</p>
+        </section>
+    </main>
+
+    <script>
+        const canvas = document.querySelector('#titanium');
+        const context = canvas.getContext('2d');
+        const hero = document.querySelector('.hero');
+        const vignette = document.querySelector('#vignette');
+        const renderVignette = true;
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let triangles = [];
+        let width = 0;
+        let height = 0;
+        let animationFrame;
+        let vignetteRenderer = null;
+        let grainPattern = null;
+
+        function createGrainPattern() {
+            const texture = document.createElement('canvas');
+            texture.width = 128;
+            texture.height = 128;
+            const textureContext = texture.getContext('2d');
+            const pixels = textureContext.createImageData(texture.width, texture.height);
+            for (let index = 0; index < pixels.data.length; index += 4) {
+                const light = Math.random() > .5;
+                pixels.data[index] = light ? 218 : 4;
+                pixels.data[index + 1] = light ? 224 : 9;
+                pixels.data[index + 2] = light ? 222 : 10;
+                pixels.data[index + 3] = 8 + Math.random() * 12;
+            }
+            textureContext.putImageData(pixels, 0, 0);
+            const pattern = context.createPattern(texture, 'repeat');
+            pattern.setTransform(new DOMMatrix().scale(1.25));
+            return pattern;
+        }
+
+        function makeShader(gl, type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+            return shader;
+        }
+
+        function initShaderVignette() {
+            const gl = vignette.getContext('webgl', { alpha: true, antialias: false })
+                || vignette.getContext('experimental-webgl', { alpha: true, antialias: false });
+            if (!gl) return;
+            try {
+                const vertex = makeShader(gl, gl.VERTEX_SHADER, `
+                    attribute vec2 position;
+                    void main() { gl_Position = vec4(position, 0.0, 1.0); }
+                `);
+                const fragment = makeShader(gl, gl.FRAGMENT_SHADER, `
+                    precision mediump float;
+                    uniform vec2 resolution;
+                    float noise(vec2 point) {
+                        return fract(sin(dot(point, vec2(12.9898, 78.233))) * 43758.5453);
+                    }
+                    void main() {
+                        vec2 uv = gl_FragCoord.xy / resolution;
+                        vec2 center = vec2(0.5, 0.52);
+                        vec2 relative = uv - center;
+                        relative.x *= resolution.x / resolution.y;
+                        float distanceFromCenter = length(relative);
+                        float radial = smoothstep(0.19, 0.72, distanceFromCenter) * 0.08;
+                        float leftEdge = 1.0 - smoothstep(0.0, 0.28, uv.x);
+                        float rightEdge = smoothstep(0.72, 1.0, uv.x);
+                        float alpha = radial + max(leftEdge, rightEdge) * 0.12;
+                        // Однопиксельный dither убирает полосы без видимого зерна.
+                        alpha += (noise(gl_FragCoord.xy) - 0.5) / 255.0;
+                        gl_FragColor = vec4(vec3(0.031, 0.047, 0.051), clamp(alpha, 0.0, 1.0));
+                    }
+                `);
+                const program = gl.createProgram();
+                gl.attachShader(program, vertex);
+                gl.attachShader(program, fragment);
+                gl.linkProgram(program);
+                if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+                const buffer = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+                gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+                const position = gl.getAttribLocation(program, 'position');
+                const resolution = gl.getUniformLocation(program, 'resolution');
+                vignetteRenderer = () => {
+                    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+                    vignette.width = Math.round(vignette.clientWidth * ratio);
+                    vignette.height = Math.round(vignette.clientHeight * ratio);
+                    gl.viewport(0, 0, vignette.width, vignette.height);
+                    gl.useProgram(program);
+                    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+                    gl.enableVertexAttribArray(position);
+                    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+                    gl.uniform2f(resolution, vignette.width, vignette.height);
+                    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+                };
+                hero.classList.add('shader-vignette');
+                vignetteRenderer();
+            } catch (error) {
+                // Оставляем CSS-вариант виньетки как безопасный запасной вариант.
+                vignetteRenderer = null;
+            }
+        }
+
+        function makeSurface() {
+            const ratio = Math.min(window.devicePixelRatio || 1, 2);
+            width = canvas.clientWidth;
+            height = canvas.clientHeight;
+            canvas.width = Math.round(width * ratio);
+            canvas.height = Math.round(height * ratio);
+            context.setTransform(ratio, 0, 0, ratio, 0, 0);
+            const side = Math.max(29, Math.min(47, width / 18));
+            grainPattern = createGrainPattern();
+            const triangleHeight = side * Math.sqrt(3) / 2;
+            // Это не равномерная «волна»: несколько точек задают локальные
+            // очаги, в которых отдельные грани кажутся слегка повёрнутыми.
+            const foci = Array.from({ length: 28 }, () => ({
+                x: side + Math.random() * Math.max(1, width - side * 2),
+                y: side + Math.random() * Math.max(1, height - side * 2),
+                radius: side * (1.15 + Math.random() * .45)
+            }));
+            triangles = [];
+            const excitationCenters = [];
+            for (let row = -1; row * triangleHeight < height + triangleHeight; row++) {
+                const y = row * triangleHeight;
+                const rowOffset = row % 2 ? side / 2 : 0;
+                const nextRowOffset = (row + 1) % 2 ? side / 2 : 0;
+                for (let column = -2; column * side < width + side * 2; column++) {
+                    const x = column * side + rowOffset;
+                    // Нижняя вершина должна попадать точно в середину основания.
+                    // При смене сдвига строк на противоположный нужна следующая
+                    // точка нижнего ряда, иначе каждая вторая строка растягивается.
+                    const nextX = column * side + nextRowOffset;
+                    const apexX = rowOffset < nextRowOffset ? nextX : nextX + side;
+                    const phase = Math.random() * Math.PI * 2;
+                    const speed = .18 + Math.random() * .24;
+                    const addTriangle = (points, trianglePhase, triangleSpeed, direction) => {
+                        const centerX = (points[0][0] + points[1][0] + points[2][0]) / 3;
+                        const centerY = (points[0][1] + points[1][1] + points[2][1]) / 3;
+                        const proximity = Math.max(...foci.map(({ x: focusX, y: focusY, radius }) =>
+                            Math.max(0, 1 - Math.hypot(centerX - focusX, centerY - focusY) / radius)
+                        ));
+                        // Ближе к центру очага шанс выше, но большая часть сетки неподвижна.
+                        // Очаг определяет только вероятность. Между выбранными
+                        // гранями оставляем просвет, чтобы они не читались как
+                        // связанная фигура или одна большая «волна».
+                        const isolated = excitationCenters.every(({ x: otherX, y: otherY }) =>
+                            Math.hypot(centerX - otherX, centerY - otherY) > side * 1.35
+                        );
+                        const candidate = isolated && proximity > 0 && Math.random() < .18 + proximity * .56;
+                        if (candidate) excitationCenters.push({ x: centerX, y: centerY });
+                        triangles.push({
+                            points,
+                            phase: trianglePhase,
+                            speed: triangleSpeed,
+                            pulseSpeed: .34 + Math.random() * .22,
+                            direction,
+                            tiltEdge: Math.floor(Math.random() * 3),
+                            candidate
+                        });
+                    };
+                    addTriangle([[x, y], [x + side, y], [apexX, y + triangleHeight]], phase, speed, 1);
+                    addTriangle([[x, y], [apexX, y + triangleHeight], [apexX - side, y + triangleHeight]], phase + .7, speed * .94, -1);
+                }
+            }
+        }
+
+        function draw(time = 0) {
+            context.clearRect(0, 0, width, height);
+            const seconds = time / 1000;
+            // Один неизменный источник — строго сверху.
+            const lightDirection = { x: 0, y: -1 };
+            const edgeAccents = [];
+            triangles.forEach(({ points, phase, speed, pulseSpeed, tiltEdge, candidate }) => {
+                // Короткий мягкий импульс: грань отклоняется от базового тона,
+                // затем полностью возвращается в него. Фазы у граней разные.
+                const pulse = candidate
+                    ? Math.pow(Math.max(0, Math.sin(seconds * pulseSpeed + phase)), 6)
+                    : 0;
+                const centerX = (points[0][0] + points[1][0] + points[2][0]) / 3;
+                const centerY = (points[0][1] + points[1][1] + points[2][1]) / 3;
+                const raisedStart = points[tiltEdge];
+                const raisedEnd = points[(tiltEdge + 1) % 3];
+                const raisedMiddleX = (raisedStart[0] + raisedEnd[0]) / 2;
+                const raisedMiddleY = (raisedStart[1] + raisedEnd[1]) / 2;
+                const raisedLength = Math.hypot(raisedMiddleX - centerX, raisedMiddleY - centerY);
+                const raisedNormalX = (raisedMiddleX - centerX) / raisedLength;
+                const raisedNormalY = (raisedMiddleY - centerY) / raisedLength;
+                const raisedIncidence = raisedNormalX * lightDirection.x + raisedNormalY * lightDirection.y;
+                const towardLight = Math.max(0, raisedIncidence);
+                const awayFromLight = Math.max(0, -raisedIncidence);
+                // Кромка к свету даёт блик и затемняет плоскость; кромка от света
+                // даёт тень, а открытая плоскость становится чуть светлее.
+                const light = 32 + pulse * (awayFromLight * 9 - towardLight * 7);
+                const cool = 1;
+                context.beginPath();
+                context.moveTo(...points[0]); context.lineTo(...points[1]); context.lineTo(...points[2]); context.closePath();
+                context.fillStyle = `hsl(${220 + cool}, 3%, ${light}%)`;
+                context.fill();
+
+                context.strokeStyle = 'rgb(221 222 220 / 5%)';
+                context.lineWidth = .275;
+                context.stroke();
+
+                if (candidate && pulse > .01) {
+                    edgeAccents.push({
+                        edge: { start: raisedStart, end: raisedEnd },
+                        color: towardLight > 0 ? '239 240 238' : '7 8 8',
+                        alpha: towardLight > 0
+                            ? 4 + pulse * 18 * towardLight
+                            : 5 + pulse * 20 * awayFromLight,
+                        lineWidth: .3 + pulse * .225
+                    });
+                }
+            });
+            if (grainPattern) {
+                context.save();
+                context.globalAlpha = .22;
+                context.fillStyle = grainPattern;
+                context.fillRect(0, 0, width, height);
+                context.restore();
+            }
+            // Акценты рисуются последними: соседняя грань уже не перекроет тень.
+            edgeAccents.forEach(({ edge, color, alpha, lineWidth }) => {
+                context.beginPath();
+                context.moveTo(...edge.start);
+                context.lineTo(...edge.end);
+                context.strokeStyle = `rgb(${color} / ${alpha}%)`;
+                context.lineWidth = lineWidth;
+                context.stroke();
+            });
+            if (!reduceMotion.matches) animationFrame = requestAnimationFrame(draw);
+        }
+
+        function render() {
+            cancelAnimationFrame(animationFrame);
+            makeSurface();
+            vignetteRenderer?.();
+            draw(0);
+        }
+        new ResizeObserver(render).observe(canvas);
+        reduceMotion.addEventListener('change', render);
+        if (renderVignette) {
+            initShaderVignette();
+        } else {
+            hero.classList.add('vignette-disabled');
+        }
+    </script>
+    <script type="module" src="./watch/js/watch.js"></script>
+</body>
+</html>
