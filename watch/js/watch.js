@@ -16,7 +16,7 @@ try {
     const scene = new THREE.Scene();
     const studio = createStudio(renderer);
     scene.environment = studio.texture;
-    scene.environmentIntensity = 0.85;
+    scene.environmentIntensity = 1.05;
     const { watch, tiles, secondsHand } = buildWatch(createMaterials());
     scene.add(watch);
     const camera = new THREE.PerspectiveCamera(30, 1, 1, 600);
@@ -29,7 +29,7 @@ try {
     light.shadow.normalBias = 0.12;
     scene.add(light);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x242424, 0.4));
-    let targetX = 0.18, targetY = -0.32, dragging = false, lastX = 0, lastY = 0;
+    let targetX = 0.26, targetY = -0.52, dragging = false, lastX = 0, lastY = 0;
     watch.rotation.set(targetX, targetY, -0.13);
     let visible = true, frame = 0, previousTime = 0;
     function draw(time = 0) {
@@ -55,7 +55,7 @@ try {
         if (!width || !height) return;
         renderer.setSize(width, height, false);
         camera.aspect = width / height;
-        camera.position.z = Math.max(47 / Math.tan(Math.PI / 12), 29 / (Math.tan(Math.PI / 12) * camera.aspect));
+        camera.position.z = 36 + Math.max(47 / Math.tan(Math.PI / 12), 36 / (Math.tan(Math.PI / 12) * camera.aspect));
         camera.updateProjectionMatrix();
         wake();
     }
@@ -76,7 +76,7 @@ try {
     canvas.addEventListener('keydown', event => {
         if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(event.key)) return;
         event.preventDefault();
-        if (event.key === 'Home') { targetX = 0.18; targetY = -0.32; }
+        if (event.key === 'Home') { targetX = 0.26; targetY = -0.52; }
         else if (event.key === 'ArrowLeft') targetY -= 0.15;
         else if (event.key === 'ArrowRight') targetY += 0.15;
         else targetX = THREE.MathUtils.clamp(targetX + (event.key === 'ArrowUp' ? -0.1 : 0.1), -1.2, 1.2);

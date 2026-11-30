@@ -14,33 +14,54 @@ export function createMaterials() {
     ctx.putImageData(data,0,0);
     const grain = new THREE.CanvasTexture(grainCanvas);
     grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
-    grain.repeat.set(5,5);
+    grain.repeat.set(0.3,0.3);
+    const coarseGrain=grain.clone();coarseGrain.repeat.set(0.12,0.12);
+    const committedGrain=grain.clone();committedGrain.repeat.set(5,5);
     const skin = document.createElement('canvas'); skin.width=skin.height=512;
     // Periodic cellular relief: connected creases between irregular leather grains.
-    const c = skin.getContext('2d'), pixels=c.createImageData(512,512), cells=42;
-    const seeds=Array.from({length:cells*cells},()=>[random(),random()]);
+    const c = skin.getContext('2d'), pixels=c.createImageData(512,512), cells=48;
+    const roughCanvas=document.createElement('canvas');roughCanvas.width=roughCanvas.height=512;
+    const roughContext=roughCanvas.getContext('2d'),roughPixels=roughContext.createImageData(512,512);
+    const colourCanvas=document.createElement('canvas');colourCanvas.width=colourCanvas.height=512;
+    const colourContext=colourCanvas.getContext('2d'),colourPixels=colourContext.createImageData(512,512);
+    const seeds=Array.from({length:cells*cells},()=>[random(),random(),0.8+random()*0.4,0.75+random()*0.4]);
     for(let y=0;y<512;y++) for(let x=0;x<512;x++) {
-        const px=x/512*cells,py=y/512*cells,cx=Math.floor(px),cy=Math.floor(py);
-        let first=Infinity,second=Infinity;
+        const px=x/512*cells+0.28*Math.sin(y/512*Math.PI*10),py=y/512*cells+0.22*Math.sin(x/512*Math.PI*8),cx=Math.floor(px),cy=Math.floor(py);
+        let first=Infinity,second=Infinity,pebbleHeight=1;
         for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) {
             const sx=cx+dx,sy=cy+dy,s=seeds[((sy+cells)%cells)*cells+(sx+cells)%cells];
-            const d=(sx+s[0]-px)**2+(sy+s[1]-py)**2;
-            if(d<first){second=first;first=d;}else if(d<second)second=d;
+            const d=((sx+s[0]-px)**2+(sy+s[1]-py)**2)/s[2];
+            if(d<first){second=first;first=d;pebbleHeight=s[3];}else if(d<second)second=d;
         }
-        const crease=Math.min(1,(Math.sqrt(second)-Math.sqrt(first))*6);
-        const v=65+100*Math.sin(crease*Math.PI/2)+random()*9;
+        const crease=Math.min(1,(Math.sqrt(second)-Math.sqrt(first))*4);
+        // Rounded pebbles with deep narrow creases, rather than flat polygonal cells.
+        const dome=Math.min(1,Math.sqrt(crease)*(0.55+0.45*Math.exp(-first*3))*pebbleHeight);
+        const v=35+180*dome+random()*8;
         pixels.data.set([v,v,v,255],(y*512+x)*4);
+        const rough=155+65*(1-dome);
+        roughPixels.data.set([rough,rough,rough,255],(y*512+x)*4);
+        const colour=135+90*dome+random()*7;
+        colourPixels.data.set([colour,colour,colour,255],(y*512+x)*4);
     }
     c.putImageData(pixels,0,0);
+    roughContext.putImageData(roughPixels,0,0);
+    colourContext.putImageData(colourPixels,0,0);
+    const leatherColour=new THREE.CanvasTexture(colourCanvas);leatherColour.colorSpace=THREE.SRGBColorSpace;
+    leatherColour.wrapS=leatherColour.wrapT=THREE.RepeatWrapping;
+    const leatherRoughness=new THREE.CanvasTexture(roughCanvas);
+    leatherRoughness.wrapS=leatherRoughness.wrapT=THREE.RepeatWrapping;
     const leatherBump = new THREE.CanvasTexture(skin);
     leatherBump.wrapS=leatherBump.wrapT=THREE.RepeatWrapping;
     leatherBump.repeat.set(1,1);
     return {
-        titanium: new THREE.MeshStandardMaterial({color:0x989692,metalness:1,roughness:0.47,bumpMap:grain,bumpScale:0.001}),
-        polished: new THREE.MeshStandardMaterial({color:0xb7b6b2,metalness:1,roughness:0.22}),
+        titanium: new THREE.MeshStandardMaterial({color:0xababaa,metalness:1,roughness:0.78,bumpMap:grain,bumpScale:0.002}),
+        polished: new THREE.MeshStandardMaterial({color:0xb7b7b5,metalness:1,roughness:0.68,bumpMap:grain,bumpScale:0.002}),
+        rim: new THREE.MeshStandardMaterial({color:0xb7b7b5,metalness:1,roughness:0.26}),
         face: new THREE.MeshStandardMaterial({color:0x92908c,metalness:1,roughness:0.48}),
+        hands: new THREE.MeshStandardMaterial({color:0x989692,metalness:1,roughness:0.47,bumpMap:committedGrain,bumpScale:0.001}),
+        seconds: new THREE.MeshStandardMaterial({color:0x282827,metalness:0.7,roughness:0.8,bumpMap:coarseGrain,bumpScale:0.003}),
         dark: new THREE.MeshStandardMaterial({color:0x242424,metalness:0.65,roughness:0.5}),
-        leather: new THREE.MeshStandardMaterial({color:0x111111,roughness:0.65,bumpMap:leatherBump,bumpScale:0.28}),
+        leather: new THREE.MeshStandardMaterial({color:0x181818,map:leatherColour,roughness:0.9,roughnessMap:leatherRoughness,bumpMap:leatherBump,bumpScale:0.48}),
         lining: new THREE.MeshStandardMaterial({color:0x272321,roughness:0.9,bumpMap:grain,bumpScale:0.04}),
         stitch: new THREE.MeshStandardMaterial({color:0x33312e,roughness:0.9}),
         glass: new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:0.02,transparent:true,opacity:0.08,depthWrite:false,ior:1.76,clearcoat:1,envMapIntensity:0.55}),
