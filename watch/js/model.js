@@ -45,7 +45,7 @@ export function buildWatch(m) {
             // Frontal reference: a short root lip, immediately followed by the
             // concave sweep to the strap; no tall straight extension at the root.
             s.lineTo(19.5,11.8);
-            s.bezierCurveTo(15.8,14.8,13.5,19.05,13.5,23.15);
+            s.bezierCurveTo(15.3,14.8,13.5,19.05,13.5,23.15);
             // Straight tip with perpendicular sides in plan view; the inner
             // thickness corner is rounded separately by bendLug.
             s.lineTo(11.9,23.15);s.closePath();
