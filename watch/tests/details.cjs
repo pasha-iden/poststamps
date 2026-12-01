@@ -27,7 +27,7 @@ const fs=require('node:fs');
  assert.equal(stats.invalid,0);assert.equal(stats.facets,282);assert(stats.moving>0);
  assert(stats.holeOpen,'strap holes must pass through the leather');assert(stats.leatherSolid,'leather beside the hole must be solid');
  const output=path.join(require('node:os').tmpdir(),'watch-preview');fs.mkdirSync(output,{recursive:true});
- for(const [name,position,target] of [['details-front',[60,55,195],[0,0,0]],['details-back',[-80,65,-180],[0,0,0]],['details-side',[-175,20,65],[0,0,0]],['details-buckle',[15,0,-125],[0,0,-32]],['details-cover',[0,0,-27],[0,0,25]],['details-logo',[0,13.8,43],[0,13.8,30.5]]]){
+ for(const [name,position,target] of [['details-front',[60,55,195],[0,0,0]],['details-frontal',[0,0,118],[0,0,29]],['details-back',[-80,65,-180],[0,0,0]],['details-side',[-175,20,65],[0,0,0]],['details-buckle',[15,0,-125],[0,0,-32]],['details-cover',[0,0,-27],[0,0,25]],['details-logo',[0,13.8,43],[0,13.8,30.5]]]){
   if(process.env.PREVIEW_VIEWS&&!process.env.PREVIEW_VIEWS.split(',').includes(name))continue;
   await page.evaluate(({position,target})=>window.preview(position,target),{position,target});await page.screenshot({path:path.join(output,name+'.png'),timeout:60000});
  }

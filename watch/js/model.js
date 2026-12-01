@@ -27,13 +27,24 @@ export function buildWatch(m) {
     // Two flat case sides with fine bevels, rather than a purely cylindrical shell.
     for(const sign of [-1,1]) {
         // The side itself reaches each lug root: no separate wedge-shaped connector.
-        const side = polygon([[sign*11.9,-14.87],[sign*17.528,-12.915],[sign*18.8,-10.5],[sign*18.8,10.5],[sign*17.528,12.915],[sign*11.9,14.87],[sign*15,11],[sign*15,-11]]);
+        // Approved short chamfer and inward return. Keep this side outline fixed.
+        const side = polygon([[sign*11.9,-14.87],[sign*18.5456,-10.283],[sign*18.8,-9.8],[sign*18.8,9.8],[sign*18.5456,10.283],[sign*11.9,14.87],[sign*15,11],[sign*15,-11]]);
         add(extrude(side,3.7,0.24),m.titanium,0,0,-3.2);
         for(const end of [-1,1]) {
             const s = new THREE.Shape();
-            s.moveTo(11.9,23.2); s.lineTo(11.9,15.2); s.lineTo(18.6,12.9);
-            s.lineTo(19.5,14.1);
-            s.bezierCurveTo(15.8,16.6,14.1,19.7,13.5,23.4);
+            // Match the root to the side's return before bendLug applies its XY scale.
+            // Extend the lug itself at full thickness, without a separate support.
+            // End the root slightly inward along the approved side return.
+            // The outward lip above it then forms the visible V-shaped corner.
+            const jointX=17.75;
+            const jointY=10.283+(18.5456-jointX)*(14.87-10.283)/(18.5456-11.9);
+            const rootX=11.9+(jointX-11.9)/0.84;
+            const rootY=13+(jointY-13)/0.85;
+            s.moveTo(11.9,23.2); s.lineTo(11.9,15.2); s.lineTo(rootX,rootY);
+            // Frontal reference: a short root lip, immediately followed by the
+            // concave sweep to the strap; no tall straight extension at the root.
+            s.lineTo(19.5,11.8);
+            s.bezierCurveTo(15.8,14.8,14.1,19.7,13.5,23.4);
             s.quadraticCurveTo(13.15,23.8,12.5,23.8);
             s.quadraticCurveTo(11.9,23.8,11.9,23.2);s.closePath();
             const g=bendLug(new THREE.ExtrudeGeometry(s,{depth:4,bevelEnabled:true,bevelSegments:6,steps:1,bevelSize:0.28,bevelThickness:0.28,curveSegments:32}));
