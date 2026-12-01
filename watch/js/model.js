@@ -138,9 +138,10 @@ export function buildWatch(m) {
     const crystal=cylinder(18.02,0.55,m.glass,3.32);crystal.castShadow=false;crystal.receiveShadow=false;
 
     const crownGroup=new THREE.Group();crownGroup.position.set(19.2,0,-3.2+3.7/2);crownGroup.rotation.z=-Math.PI/2;watch.add(crownGroup);
-    add(new THREE.CylinderGeometry(2.45,2.45,2.8,64),m.titanium,0,1.2,0,crownGroup);
-    for(let i=0;i<24;i++) { const a=i*Math.PI*2/24; const tooth=add(new THREE.BoxGeometry(0.32,2.5,0.25),m.polished,Math.cos(a)*2.44,1.2,Math.sin(a)*2.44,crownGroup);tooth.rotation.y=-a; }
-    add(new THREE.CylinderGeometry(2.33,2.33,0.2,64),m.titanium,0,2.65,0,crownGroup);
+    // Shorten axially by 20%, keeping the inner contact at local y = -0.2.
+    add(new THREE.CylinderGeometry(2.45,2.45,2.24,64),m.titanium,0,0.92,0,crownGroup);
+    for(let i=0;i<24;i++) { const a=i*Math.PI*2/24; const tooth=add(new THREE.BoxGeometry(0.32,2,0.25),m.polished,Math.cos(a)*2.44,0.92,Math.sin(a)*2.44,crownGroup);tooth.rotation.y=-a; }
+    add(new THREE.CylinderGeometry(2.33,2.33,0.16,64),m.titanium,0,2.08,0,crownGroup);
     // Raised titanium plaque on the flank, with real recessed lettering.
     const plaqueCanvas=document.createElement('canvas');plaqueCanvas.width=1024;plaqueCanvas.height=256;
     const pc=plaqueCanvas.getContext('2d');
