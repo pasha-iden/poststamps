@@ -1,6 +1,8 @@
 import * as THREE from './three.module.js';
 import { createDialLayout, dialOutline } from './dial-layout.js';
 import { buildClosedStrap } from './strap.js';
+import { engravedMaterial } from './surface-details.js';
+import { bendLug } from './lug-bend.js';
 
 // Dimensions in millimetres; exterior reconstructed from the workshop photographs.
 export function buildWatch(m) {
@@ -34,17 +36,15 @@ export function buildWatch(m) {
             s.bezierCurveTo(15.8,16.6,14.1,19.7,13.5,23.4);
             s.quadraticCurveTo(13.15,23.8,12.5,23.8);
             s.quadraticCurveTo(11.9,23.8,11.9,23.2);s.closePath();
-            const g=new THREE.ExtrudeGeometry(s,{depth:4,bevelEnabled:true,bevelSegments:6,steps:1,bevelSize:0.28,bevelThickness:0.28,curveSegments:32});
-            // A shallow fall towards the strap gives the lug its side-view volume.
-            const lugPositions=g.attributes.position;
-            for(let i=0;i<lugPositions.count;i++)lugPositions.setZ(i,lugPositions.getZ(i)-(lugPositions.getY(i)-13)*0.12);
-            // Reduce width, reach and thickness about the attached inner root.
-            for(let i=0;i<lugPositions.count;i++) {
-                lugPositions.setXYZ(i,11.9+(lugPositions.getX(i)-11.9)*0.84,13+(lugPositions.getY(i)-13)*0.85,lugPositions.getZ(i)*0.8);
+            const g=bendLug(new THREE.ExtrudeGeometry(s,{depth:4,bevelEnabled:true,bevelSegments:6,steps:1,bevelSize:0.28,bevelThickness:0.28,curveSegments:32}));
+            g.scale(sign,end,1);
+            // Mirror all attributes together, retaining the smooth bent normals.
+            if(sign*end<0)for(const attribute of Object.values(g.attributes)) {
+                const size=attribute.itemSize,a=attribute.array;
+                for(let i=0;i<attribute.count;i+=3)for(let k=0;k<size;k++) {
+                    const b=(i+1)*size+k,c=(i+2)*size+k,tmp=a[b];a[b]=a[c];a[c]=tmp;
+                }
             }
-            g.computeVertexNormals();g.scale(sign,end,1);
-            // Negative scale reverses winding; correct indices before normal generation.
-            if(sign*end<0) { const pos=g.attributes.position; for(let i=0;i<pos.count;i+=3) { const b=new THREE.Vector3().fromBufferAttribute(pos,i+1), c=new THREE.Vector3().fromBufferAttribute(pos,i+2);pos.setXYZ(i+1,c.x,c.y,c.z);pos.setXYZ(i+2,b.x,b.y,b.z); } g.computeVertexNormals(); }
             add(g,m.titanium,0,0,-2.8);
         }
     }
@@ -106,16 +106,25 @@ export function buildWatch(m) {
     const plaque=add(new THREE.PlaneGeometry(17.6,2.6),new THREE.MeshStandardMaterial({map:plaqueTexture,metalness:0.65,roughness:0.55}),-19.06,0,-1.3);
     plaque.rotation.set(0,-Math.PI/2,Math.PI/2);
     // Solid back plate with recessed annular bands and etched lettering.
-    cylinder(18.1,0.9,m.titanium,-4.1);
-    for(const r of [16.4,17.7]) { const ring=add(new THREE.TorusGeometry(r,0.16,8,128),m.dark,0,0,-4.62);ring.castShadow=false; }
+    cylinder(18.1,0.35,m.titanium,-3.95);
+    profile([[17.2,-4.12],[18.1,-4.12],[18.1,-4.38],[17.95,-4.53],[17.2,-4.53],[17.2,-4.12]],m.titanium);
+    const backShape=new THREE.Shape();backShape.absarc(0,0,16.98,0,Math.PI*2,false);
+    const slotPath=new THREE.Path(),radius=15.45,slotHalfWidth=0.48,a0=-0.48,a1=4.43;
+    slotPath.absarc(0,0,radius+slotHalfWidth,a0,a1,false);
+    slotPath.absarc(radius*Math.cos(a1),radius*Math.sin(a1),slotHalfWidth,a1,a1+Math.PI,false);
+    slotPath.absarc(0,0,radius-slotHalfWidth,a1,a0,true);
+    slotPath.absarc(radius*Math.cos(a0),radius*Math.sin(a0),slotHalfWidth,a0+Math.PI,a0+Math.PI*2,false);
+    slotPath.closePath();backShape.holes.push(slotPath);
+    const recess=add(new THREE.ShapeGeometry(new THREE.Shape(slotPath.getPoints(128))),m.titanium,0,0,-4.33);recess.rotation.y=Math.PI;
+    const cover=add(extrude(backShape,0.46,0.035),m.titanium,0,0,-4.16);cover.rotation.y=Math.PI;
     const label=document.createElement('canvas');label.width=label.height=1024;const ctx=label.getContext('2d');ctx.clearRect(0,0,1024,1024);ctx.fillStyle='#333333';ctx.textAlign='center';ctx.font='30px Arial';
     const text='KIRILL CHERNETSKIY';for(let i=0;i<text.length;i++){const a=(i-(text.length-1)/2)*0.085;ctx.save();ctx.translate(512+Math.sin(a)*390,512-Math.cos(a)*390);ctx.rotate(a);ctx.fillText(text[i],0,0);ctx.restore();}
-    ctx.font='italic 30px Georgia';ctx.fillText('Geometry',512,280);ctx.font='24px Arial';ctx.fillText('TITANIUM',512,720);ctx.fillText('MADE IN RUSSIA',512,760);
-    const texture=new THREE.CanvasTexture(label);texture.colorSpace=THREE.SRGBColorSpace;
-    const backText=add(new THREE.PlaneGeometry(34,34),new THREE.MeshStandardMaterial({map:texture,transparent:true,roughness:0.7,depthWrite:false}),0,0,-4.58);backText.rotation.y=Math.PI;backText.castShadow=false;
+    ctx.font='italic 30px Georgia';ctx.fillText('Geometry',512,280);ctx.font='25px Arial';ctx.fillText('TITANIUM',512,720);ctx.fillText('3 ATM',512,756);ctx.fillText('MADE IN RUSSIA',512,797);
+    ctx.font='26px Arial';ctx.fillText('000/999',755,650);
+    const backText=add(new THREE.PlaneGeometry(31,31),engravedMaterial(label,{transparent:true,depthWrite:false}),0,0,-4.663);backText.rotation.y=Math.PI;backText.castShadow=false;
     const screwMat=new THREE.MeshStandardMaterial({color:0xb8a16b,metalness:0.85,roughness:0.4});
-    const screw=cylinder(0.8,0.12,screwMat,-4.66,32);screw.position.set(-11,8,-4.66);
-    const slot=add(new THREE.BoxGeometry(0.13,1.05,0.04),m.dark,-11,8,-4.75);slot.rotation.z=-0.3;
+    const screw=cylinder(0.8,0.12,screwMat,-4.66,32);screw.position.set(11,8,-4.66);
+    const slot=add(new THREE.BoxGeometry(0.13,1.05,0.04),m.dark,11,8,-4.75);slot.rotation.z=-0.3;
 
     const strap=buildClosedStrap(m);
     // Bake the strap meshes with the other static parts below.

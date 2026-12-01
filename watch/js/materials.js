@@ -40,17 +40,21 @@ export function createMaterials() {
         pixels.data.set([v,v,v,255],(y*512+x)*4);
         const rough=155+65*(1-dome);
         roughPixels.data.set([rough,rough,rough,255],(y*512+x)*4);
-        const colour=135+90*dome+random()*7;
+        const colour=165+60*dome+random()*5;
         colourPixels.data.set([colour,colour,colour,255],(y*512+x)*4);
     }
     c.putImageData(pixels,0,0);
+    // Soften the relief's angular creases into rounded leather pores, not stone-like cracks.
+    const softSkin=document.createElement('canvas');softSkin.width=softSkin.height=512;
+    const softContext=softSkin.getContext('2d');softContext.filter='blur(0.65px)';
+    for(let y=-512;y<=512;y+=512)for(let x=-512;x<=512;x+=512)softContext.drawImage(skin,x,y);
     roughContext.putImageData(roughPixels,0,0);
     colourContext.putImageData(colourPixels,0,0);
     const leatherColour=new THREE.CanvasTexture(colourCanvas);leatherColour.colorSpace=THREE.SRGBColorSpace;
     leatherColour.wrapS=leatherColour.wrapT=THREE.RepeatWrapping;
     const leatherRoughness=new THREE.CanvasTexture(roughCanvas);
     leatherRoughness.wrapS=leatherRoughness.wrapT=THREE.RepeatWrapping;
-    const leatherBump = new THREE.CanvasTexture(skin);
+    const leatherBump = new THREE.CanvasTexture(softSkin);
     leatherBump.wrapS=leatherBump.wrapT=THREE.RepeatWrapping;
     leatherBump.repeat.set(1,1);
     return {
@@ -61,7 +65,7 @@ export function createMaterials() {
         hands: new THREE.MeshStandardMaterial({color:0x989692,metalness:1,roughness:0.47,bumpMap:committedGrain,bumpScale:0.001}),
         seconds: new THREE.MeshStandardMaterial({color:0x282827,metalness:0.7,roughness:0.8,bumpMap:coarseGrain,bumpScale:0.003}),
         dark: new THREE.MeshStandardMaterial({color:0x242424,metalness:0.65,roughness:0.5}),
-        leather: new THREE.MeshStandardMaterial({color:0x181818,map:leatherColour,roughness:0.9,roughnessMap:leatherRoughness,bumpMap:leatherBump,bumpScale:0.48}),
+        leather: new THREE.MeshStandardMaterial({color:0x181818,map:leatherColour,roughness:0.86,roughnessMap:leatherRoughness,bumpMap:leatherBump,bumpScale:0.32}),
         lining: new THREE.MeshStandardMaterial({color:0x272321,roughness:0.9,bumpMap:grain,bumpScale:0.04}),
         leatherEdge: new THREE.MeshStandardMaterial({color:0x171717,roughness:0.78,bumpMap:grain,bumpScale:0.018}),
         stitch: new THREE.MeshStandardMaterial({color:0x33312e,roughness:0.9}),
