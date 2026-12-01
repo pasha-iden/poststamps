@@ -86,7 +86,18 @@ export function buildClosedStrap(m) {
             const p=[],t=[];
             for(const part of groups)if(part.materialIndex===material){p.push(...positions.slice(part.start*3,(part.start+3)*3));t.push(...uv.slice(part.start*2,(part.start+3)*2));}
             const bent=new THREE.BufferGeometry();bent.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
-            bent.setAttribute('uv',new THREE.Float32BufferAttribute(t,2));bent.computeVertexNormals();add(bent,[m.leather,m.lining,m.leatherEdge][material]);
+            bent.setAttribute('uv',new THREE.Float32BufferAttribute(t,2));
+            if(material<2){
+                // Smooth normals along the curved skin; independent triangle
+                // normals produced transverse bands in specular reflections.
+                const normals=[];
+                for(let i=0;i<t.length;i+=2){
+                    const n=strapFrame(start+t[i+1]*24/RY).normal;
+                    n.multiplyScalar(material===0?1:-1);normals.push(n.x,n.y,n.z);
+                }
+                bent.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+            }else bent.computeVertexNormals();
+            add(bent,[m.leather,m.lining,m.leatherEdge][material]);
         }
         g.dispose();
         const anchor=tail?start:end;

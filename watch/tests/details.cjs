@@ -6,6 +6,7 @@ const fs=require('node:fs');
  const browser=await chromium.connectOverCDP(process.env.BROWSER_CDP||'http://127.0.0.1:9223');
  const context=await browser.newContext({viewport:{width:1000,height:1000},reducedMotion:'reduce'});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
  await page.route('http://127.0.0.1:8765/',r=>r.fulfill({contentType:'text/html',body:'<html><body style="margin:0;background:#252525"><canvas></canvas></body></html>'}));
  await page.goto('http://127.0.0.1:8765/');
  const stats=await page.evaluate(async()=>{
@@ -13,6 +14,7 @@ const fs=require('node:fs');
   const renderer=new THREE.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true});renderer.setSize(1000,1000);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x252525);scene.environment=createStudio(renderer).texture;
   const materials=createMaterials(),model=buildWatch(materials);scene.add(model.watch);
+  if(!materials.leather.userData.mapsLoaded)throw Error('Leather PBR maps failed to load');
   const {buildClosedStrap,strapFrame}=await import('/watch/js/strap.js');
   const strap=buildClosedStrap(materials);strap.updateMatrixWorld(true);
   const {center,normal}=strapFrame(Math.PI-0.63),ray=new THREE.Raycaster(center.clone().addScaledVector(normal,8),normal.clone().negate(),0,12);

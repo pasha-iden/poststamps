@@ -1,0 +1,9 @@
+Source: ambientCG Leather030 by Lennart Demes
+https://ambientcg.com/view?id=Leather030
+License: CC0 1.0, https://docs.ambientcg.com/license/
+
+Prepared from Leather030_2K-JPG:
+normal.webp: OpenGL tangent-space normal map, 1024 px, WebP quality 92.
+surface.webp: R=displacement, G=roughness, B=0, 1024 px, WebP quality 85.
+Both maps are linear data (NoColorSpace), not sRGB color images.
+Rebuild: watch/tests/prepare-leather.cjs (source archive stays in tmp).
