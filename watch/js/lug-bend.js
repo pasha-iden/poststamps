@@ -37,11 +37,21 @@ export function bendLug(source) {
                     const ny=v.n.y/scaleY;
                     v.n.set(v.n.x,ny,v.n.z+weight*dz/arc*ny);
                     v.p.y-=weight*recess;
-                    const raw=(v.p.y-13)/10.8,t=THREE.MathUtils.clamp(raw,0,1);
-                    const slope=raw>0&&raw<1?6.4*t/10.8:0;
-                    positions.push(11.9+(v.p.x-11.9)*0.84,13+(v.p.y-13)*0.85,(v.p.z-3.2*t*t)*0.8);
-                    // Inverse-transpose of the bend and scale, not flat triangle normals.
-                    const n=new THREE.Vector3(v.n.x/0.84,(v.n.y+slope*v.n.z)/0.85,v.n.z/0.8).normalize();
+                    // Constant-curvature circular bend, preserving centreline length
+                    // and rotating the thickness with it instead of shearing the lug.
+                    const length=(23.43-13)*0.85;
+                    const radius=length/THREE.MathUtils.degToRad(66);
+                    const distance=(v.p.y-13)*0.85;
+                    const angle=Math.max(0,distance)/radius;
+                    const sin=Math.sin(angle),cos=Math.cos(angle);
+                    const offset=(v.p.z-2)*0.8;
+                    const y=distance>0?13+(radius+offset)*sin:13+distance;
+                    const z=distance>0?1.6+radius*(cos-1)+offset*cos:v.p.z*0.8;
+                    positions.push(11.9+(v.p.x-11.9)*0.84,y,z);
+                    // Inverse-transpose of the circular bend, including radial stretch.
+                    const tangent=v.n.y/(0.85*(distance>0?1+offset/radius:1));
+                    const radial=v.n.z/0.8;
+                    const n=new THREE.Vector3(v.n.x/0.84,tangent*cos+radial*sin,-tangent*sin+radial*cos).normalize();
                     normals.push(n.x,n.y,n.z);uv.push(v.uv.x,v.uv.y);
                 }
             }
