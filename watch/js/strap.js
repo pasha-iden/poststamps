@@ -1,4 +1,5 @@
 import * as THREE from './three.module.js';
+import { engraving } from './surface-details.js';
 
 const RY=33, RZ=35.5, CZ=-28;
 export const STRAP_START=Math.asin(22/RY);
@@ -6,73 +7,116 @@ export function strapFrame(angle) {
     const normal=new THREE.Vector3(0,RZ*Math.sin(angle),RY*Math.cos(angle)).normalize();
     return {center:new THREE.Vector3(0,RY*Math.sin(angle),CZ+RZ*Math.cos(angle)),normal};
 }
-
-// Two complete leather lengths follow the wrist ellipse; they overlap at the buckle.
-export function buildClosedStrap(materials) {
+function roundedRect(x,y,w,h,r) {
+    const s=new THREE.Shape();s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);
+    s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);
+    s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;
+}
+export function buildClosedStrap(m) {
     const group=new THREE.Group();group.name='closed-strap';
+    const add=(g,mat,parent=group)=>{const mesh=new THREE.Mesh(g,mat);mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);return mesh;};
+    const place=(mesh,angle,offset=0)=>{
+        const {center,normal}=strapFrame(angle);mesh.position.copy(center).addScaledVector(normal,offset);
+        mesh.rotation.x=-Math.atan2(normal.y,normal.z);return mesh;
+    };
+    const halfWidth=angle=>10+2*Math.min(1,Math.abs(angle-Math.PI)/(Math.PI-STRAP_START));
+    const lift=angle=>2.25*THREE.MathUtils.smoothstep(angle,Math.PI-0.28,Math.PI-0.05);
     function band(start,end,tail=false) {
-        const rings=128, corners=5, section=4*corners, positions=[],uv=[],indices=[];
-        let arcLength=0,previousCenter=null;
-        for(let i=0;i<=rings;i++) {
-            const t=i/rings,angle=start+(end-start)*t,{center,normal}=strapFrame(angle);
-            if(previousCenter)arcLength+=center.distanceTo(previousCenter);
-            previousCenter=center.clone();
-            const halfWidth=10+2*Math.min(1,Math.abs(angle-Math.PI)/(Math.PI-STRAP_START));
-            const lift=tail?2*THREE.MathUtils.smoothstep(angle,Math.PI-0.18,Math.PI):0;
-            for(let corner=0;corner<4;corner++) for(let j=0;j<corners;j++) {
-                const phi=corner*Math.PI/2+j/(corners-1)*Math.PI/2;
-                const sx=corner===0||corner===3?1:-1,sy=corner<2?1:-1;
-                const x=sx*(halfWidth-0.4)+Math.cos(phi)*0.4;
-                const v=sy*0.55+Math.sin(phi)*0.4+lift;
-                positions.push(x,center.y+normal.y*v,center.z+normal.z*v);
-                // Include thickness in U so the cut leather edges do not collapse to one texel column.
-                uv.push((x+12+(v-lift)*0.7)/24,arcLength/24);
+        const length=(end-start)*RY,s=new THREE.Shape(),steps=160;
+        const widthAt=y=>halfWidth(start+y/RY)-(tail?3.5*THREE.MathUtils.smoothstep(y,length-5,length):0);
+        s.moveTo(-widthAt(0),0);
+        for(let i=0;i<=steps;i++){const y=length*i/steps;s.lineTo(widthAt(y),y);}
+        for(let i=steps;i>=0;i--){const y=length*i/steps;s.lineTo(-widthAt(y),y);}s.closePath();
+        if(tail) for(const angle of [Math.PI-0.63,Math.PI-0.39,Math.PI-0.15,Math.PI+0.09,Math.PI+0.33]) {
+            const hole=roundedRect(-1.65,(angle-start)*RY-0.7,3.3,1.4,0.22);
+            s.holes.push(new THREE.Path(hole.getPoints(12)));
+        }
+        const g=new THREE.ExtrudeGeometry(s,{depth:1.9,bevelEnabled:true,bevelSize:0.13,bevelThickness:0.13,bevelSegments:2,steps:1,curveSegments:8});
+        const positions=[],uv=[],groups=[];
+        function emit(a,b,c,material) {
+            const first=positions.length/3;
+            for(const v of [a,b,c]) {
+                const angle=start+v.y/RY,{center,normal}=strapFrame(angle),height=v.z-0.95+(tail?lift(angle):0);
+                positions.push(v.x,center.y+normal.y*height,center.z+normal.z*height);uv.push((v.x+12)/24,v.y/24);
+            }
+            groups.push({start:first,count:3,materialIndex:material});
+        }
+        function clip(poly,y,above) {
+            const out=[];
+            for(let i=0;i<poly.length;i++) {
+                const a=poly[i],b=poly[(i+1)%poly.length],insideA=above?a.y>=y:a.y<=y,insideB=above?b.y>=y:b.y<=y;
+                if(insideA)out.push(a);
+                if(insideA!==insideB)out.push(a.clone().lerp(b,(y-a.y)/(b.y-a.y)));
+            }
+            return out;
+        }
+        function triangle(a,b,c,material) {
+            // Shared horizontal cuts prevent cracks when the perforated band is bent.
+            const lo=Math.floor(Math.min(a.y,b.y,c.y)),hi=Math.floor(Math.max(a.y,b.y,c.y));
+            for(let row=lo;row<=hi;row++) {
+                const poly=clip(clip([a,b,c],row,true),row+1,false);
+                for(let i=1;i<poly.length-1;i++) {
+                    if(new THREE.Vector3().subVectors(poly[i],poly[0]).cross(new THREE.Vector3().subVectors(poly[i+1],poly[0])).lengthSq()>1e-14)emit(poly[0],poly[i],poly[i+1],material);
+                }
             }
         }
-        for(let i=0;i<rings;i++)for(let j=0;j<section;j++) {
-            const a=i*section+j,b=i*section+(j+1)%section,c=a+section,d=b+section;
-            indices.push(a,c,b,b,c,d);
+        for(const part of g.groups)for(let i=part.start;i<part.start+part.count;i+=3){
+            const vertices=[0,1,2].map(j=>new THREE.Vector3().fromBufferAttribute(g.attributes.position,i+j));
+            triangle(...vertices,part.materialIndex===1?2:vertices.every(v=>v.z<0.01)?1:0);
         }
-        // Close both leather ends, including the tucked-in tail.
-        for(const row of [0,rings])for(let j=1;j<section-1;j++) {
-            const a=row*section,b=a+j,c=a+j+1;
-            indices.push(...(row===0?[a,b,c]:[a,c,b]));
+        for(let material=0;material<3;material++) {
+            const p=[],t=[];
+            for(const part of groups)if(part.materialIndex===material){p.push(...positions.slice(part.start*3,(part.start+3)*3));t.push(...uv.slice(part.start*2,(part.start+3)*2));}
+            const bent=new THREE.BufferGeometry();bent.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+            bent.setAttribute('uv',new THREE.Float32BufferAttribute(t,2));bent.computeVertexNormals();add(bent,[m.leather,m.lining,m.leatherEdge][material]);
         }
-        const geometry=new THREE.BufferGeometry();
-        geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-        geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-        geometry.setIndex(indices);geometry.computeVertexNormals();
-        const mesh=new THREE.Mesh(geometry,materials.leather);mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
-        // Stitching lies on the outer skin, not on the spring bars.
-        for(let angle=start+0.07;angle<end-0.06;angle+=0.047) {
-            const {center,normal}=strapFrame(angle);
-            const width=10+2*Math.min(1,Math.abs(angle-Math.PI)/(Math.PI-STRAP_START))-0.9;
-            const lift=tail?2*THREE.MathUtils.smoothstep(angle,Math.PI-0.18,Math.PI):0;
-            for(const sign of [-1,1]) {
-                const stitch=new THREE.Mesh(new THREE.CapsuleGeometry(0.055,0.65,2,4),materials.stitch);
-                stitch.position.copy(center).addScaledVector(normal,0.98+lift);stitch.position.x=sign*width;
-                const tangent=new THREE.Vector3(0,RY*Math.cos(angle),-RZ*Math.sin(angle)).normalize();
-                stitch.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tangent);group.add(stitch);
-            }
+        g.dispose();
+        const anchor=tail?start:end;
+        const fold=add(new THREE.CylinderGeometry(1.35,1.35,23.5,24),m.leather);fold.rotation.z=Math.PI/2;fold.position.copy(strapFrame(anchor).center);
+        for(const direction of [-1,1])for(let i=0;i<4;i++) {
+            const thread=place(add(new THREE.CapsuleGeometry(0.075,0.7,3,6),m.stitch),anchor+(tail?1:-1)*0.065,1.13);
+            thread.rotateZ(Math.PI/2);thread.position.x=direction*(8.1+i*0.85);
         }
     }
-    band(STRAP_START,Math.PI+0.24,true);
-    band(Math.PI,Math.PI*2-STRAP_START);
-    // Closed tang buckle at the underside of the wrist. Its prong enters the overlapped strap.
-    const buckle=new THREE.Group();buckle.position.set(0,0,CZ-RZ-2.2);group.add(buckle);
+    band(STRAP_START,Math.PI+0.62,true);
+    const buckleAngle=Math.PI-0.15,hingeY=5.3,hingeAngle=buckleAngle+hingeY/RY;
+    band(hingeAngle,Math.PI*2-STRAP_START);
+    // The lower half owns the axle; the upper perforated half passes freely through the frame.
+    const buckle=new THREE.Group();place(buckle,buckleAngle,2.85);group.add(buckle);
+    const metal=(shape,depth)=>new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSize:0.18,bevelThickness:0.18,bevelSegments:3,curveSegments:12});
+    add(metal(roundedRect(-12.2,-6.8,24.4,6.1,0.45),1.25),m.titanium,buckle);
+    const tangGeometry=metal(roundedRect(-1.25,-1.15,2.5,6.65,0.3),0.55);
+    const tangPositions=tangGeometry.attributes.position;
+    for(let i=0;i<tangPositions.count;i++) {
+        const y=tangPositions.getY(i),height=THREE.MathUtils.lerp(0.35,-3.1,THREE.MathUtils.smoothstep(y,-0.65,1.1));
+        tangPositions.setZ(i,tangPositions.getZ(i)+height);
+    }
+    tangGeometry.computeVertexNormals();add(tangGeometry,m.polished,buckle);
     for(const sign of [-1,1]) {
-        const rail=new THREE.Mesh(new THREE.CapsuleGeometry(0.65,10,4,12),materials.titanium);
-        rail.position.x=sign*10.8;buckle.add(rail);
-        const crossbar=new THREE.Mesh(new THREE.CapsuleGeometry(0.65,21.6,4,12),materials.titanium);
-        crossbar.rotation.z=Math.PI/2;crossbar.position.y=sign*5.5;buckle.add(crossbar);
+        const cheek=new THREE.Shape();cheek.moveTo(-6.5,0);cheek.lineTo(5.5,-4);cheek.quadraticCurveTo(7,-4.05,7,-2.8);
+        cheek.lineTo(6.7,-2.25);cheek.lineTo(-6.5,1.1);cheek.closePath();
+        const railGeometry=metal(cheek,0.85),rp=railGeometry.attributes.position;
+        for(let i=0;i<rp.count;i++)rp.setXYZ(i,rp.getZ(i),rp.getX(i),rp.getY(i));
+        railGeometry.computeVertexNormals();
+        const rail=add(railGeometry,m.titanium,buckle);rail.position.set(sign*11.4-0.425,0,0);
+        const axle=add(new THREE.CylinderGeometry(0.43,0.43,0.12,16),m.dark,buckle);axle.rotation.z=Math.PI/2;axle.position.set(sign*12,hingeY,-3.1);
     }
-    const pin=new THREE.Mesh(new THREE.CapsuleGeometry(0.3,9.5,3,8),materials.titanium);
-    pin.position.z=-0.65;buckle.add(pin);
-    // Leather keeper over the tucked tail, immediately after the buckle.
-    const keeperFrame=strapFrame(Math.PI+0.32);
-    const keeper=new THREE.Mesh(new THREE.BoxGeometry(21,3.8,1.1),materials.leather);
-    keeper.position.copy(keeperFrame.center).addScaledVector(keeperFrame.normal,2.1);
-    keeper.rotation.x=-0.32;group.add(keeper);
-    group.userData.closed=true;
-    return group;
+    const axle=add(new THREE.CylinderGeometry(0.45,0.45,22.8,24),m.titanium,buckle);axle.rotation.z=Math.PI/2;axle.position.set(0,hingeY,-3.1);
+    const fold=add(new THREE.CylinderGeometry(1.25,1.25,20.2,32),m.leather,buckle);fold.rotation.z=Math.PI/2;fold.position.set(0,hingeY,-3.1);
+    for(const sign of [-1,1])for(let i=0;i<4;i++) {
+        const stitch=place(add(new THREE.CapsuleGeometry(0.07,0.6,3,6),m.stitch),hingeAngle+0.07,1.12);
+        stitch.rotateZ(Math.PI/2);stitch.position.x=sign*(6.8+i*0.8);
+    }
+    group.userData.buckleAttachment='lower';
+    const signed=engraving(21,3,ctx=>{ctx.font='52px Arial';ctx.textAlign='center';ctx.fillText('KIRILL CHERNETSKIY',512,148);});
+    signed.position.set(0,-3.9,1.46);signed.rotation.z=Math.PI;buckle.add(signed);
+    for(const angle of [Math.PI+0.22,Math.PI+0.47]) {
+        const outer=roundedRect(-11.5,-1.7,23,6.3,1.1),inner=roundedRect(-10.5,-0.7,21,4.3,0.65);
+        outer.holes.push(new THREE.Path(inner.getPoints(12)));
+        const keeper=add(new THREE.ExtrudeGeometry(outer,{depth:3.3,bevelEnabled:true,bevelSize:0.18,bevelThickness:0.18,bevelSegments:2}),m.leather);
+        const keeperUV=keeper.geometry.attributes.uv;
+        for(let i=0;i<keeperUV.count;i++)keeperUV.setXY(i,keeperUV.getX(i)/24,keeperUV.getY(i)/24);
+        keeper.geometry.rotateX(Math.PI/2);keeper.geometry.translate(0,1.65,0);place(keeper,angle);
+    }
+    group.userData.closed=true;return group;
 }

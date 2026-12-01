@@ -26,7 +26,7 @@ export function createMaterials() {
     const colourContext=colourCanvas.getContext('2d'),colourPixels=colourContext.createImageData(512,512);
     const seeds=Array.from({length:cells*cells},()=>[random(),random(),0.8+random()*0.4,0.75+random()*0.4]);
     for(let y=0;y<512;y++) for(let x=0;x<512;x++) {
-        const px=x/512*cells+0.28*Math.sin(y/512*Math.PI*10),py=y/512*cells+0.22*Math.sin(x/512*Math.PI*8),cx=Math.floor(px),cy=Math.floor(py);
+        const px=x/512*cells+0.48*Math.sin(y/512*Math.PI*10)+0.12*Math.sin(y/512*Math.PI*32),py=y/512*cells+0.36*Math.sin(x/512*Math.PI*8),cx=Math.floor(px),cy=Math.floor(py);
         let first=Infinity,second=Infinity,pebbleHeight=1;
         for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) {
             const sx=cx+dx,sy=cy+dy,s=seeds[((sy+cells)%cells)*cells+(sx+cells)%cells];
@@ -63,6 +63,7 @@ export function createMaterials() {
         dark: new THREE.MeshStandardMaterial({color:0x242424,metalness:0.65,roughness:0.5}),
         leather: new THREE.MeshStandardMaterial({color:0x181818,map:leatherColour,roughness:0.9,roughnessMap:leatherRoughness,bumpMap:leatherBump,bumpScale:0.48}),
         lining: new THREE.MeshStandardMaterial({color:0x272321,roughness:0.9,bumpMap:grain,bumpScale:0.04}),
+        leatherEdge: new THREE.MeshStandardMaterial({color:0x171717,roughness:0.78,bumpMap:grain,bumpScale:0.018}),
         stitch: new THREE.MeshStandardMaterial({color:0x33312e,roughness:0.9}),
         glass: new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:0.02,transparent:true,opacity:0.08,depthWrite:false,ior:1.76,clearcoat:1,envMapIntensity:0.55}),
     };
