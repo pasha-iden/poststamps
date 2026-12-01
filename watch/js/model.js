@@ -85,6 +85,14 @@ export function buildWatch(m) {
     for(const {points,cx,cy} of layout) {
             const local=points.map(v=>[(v[0]-cx)*0.987,(v[1]-cy)*0.987]);
             const mesh=add(extrude(polygon(local),0.12,0.008),m.face,cx,cy,0.91);
+            // Independent, stable texture placement; shared material and grain scale.
+            const uv=mesh.geometry.attributes.uv,angle=id*2.399963229728653;
+            const cos=Math.cos(angle),sin=Math.sin(angle);
+            const offsetU=((id*0.754877666)%1)*64,offsetV=((id*0.569840291)%1)*64;
+            for(let i=0;i<uv.count;i++){
+                const u=uv.getX(i),v=uv.getY(i);
+                uv.setXY(i,u*cos-v*sin+offsetU,u*sin+v*cos+offsetV);
+            }
             mesh.castShadow=false;
             const tilted=Math.random()<1/3,base=tilted?(Math.random()-0.5)*0.15:0,baseY=tilted?(Math.random()-0.5)*0.09:0;
             mesh.rotation.x=base; mesh.rotation.y=baseY;

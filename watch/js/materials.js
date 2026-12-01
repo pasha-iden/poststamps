@@ -1,6 +1,7 @@
 import * as THREE from './three.module.js';
 import { createLeatherMaterial } from './leather-material.js';
 import { titaniumMaterial } from './titanium-material.js';
+import { CaseNoiseMaterial } from './case-noise-material.js';
 
 // Set to false to restore the previous two-finish procedural shader exactly.
 const USE_LEGACY_METAL_GRAIN = true;
@@ -21,12 +22,21 @@ export function createMaterials() {
     grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
     grain.repeat.set(0.3,0.3);
     // Extruded faces use millimetre UVs: 5 repeats/mm made the grain subpixel.
-    const dialGrain=grain.clone();dialGrain.repeat.set(0.035,0.035);
-    const caseGrain=grain.clone();caseGrain.repeat.set(0.065,0.065);
+    // Increase noise contrast only for the dial; keep the same grain pattern/size.
+    const dialCanvas=document.createElement('canvas');dialCanvas.width=dialCanvas.height=256;
+    const dialContext=dialCanvas.getContext('2d'),dialData=dialContext.createImageData(256,256);
+    for(let i=0;i<data.data.length;i+=4){
+        const v=128+(data.data[i]-128)*2.5;
+        dialData.data.set([v,v,v,255],i);
+    }
+    dialContext.putImageData(dialData,0,0);
+    const dialGrain=new THREE.CanvasTexture(dialCanvas);
+    dialGrain.wrapS=dialGrain.wrapT=THREE.RepeatWrapping;
+    dialGrain.repeat.set(0.0546875,0.0546875);
     const metalMaterial=(parameters,finish)=>USE_LEGACY_METAL_GRAIN
-        ? new THREE.MeshStandardMaterial({...parameters,
-            bumpMap:finish==='dial'?dialGrain:caseGrain,
-            bumpScale:finish==='dial'?0.18:0.045})
+        ? (finish==='dial'
+            ? new THREE.MeshStandardMaterial({...parameters,bumpMap:dialGrain,bumpScale:0.18})
+            : new CaseNoiseMaterial(parameters))
         : titaniumMaterial(parameters,finish);
     return {
         titanium: metalMaterial({color:0xababaa,metalness:1,roughness:0.72},'case'),
