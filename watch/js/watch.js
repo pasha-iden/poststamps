@@ -29,16 +29,24 @@ try {
     light.shadow.normalBias = 0.12;
     scene.add(light);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x242424, 0.4));
-    let targetX = 0.26, targetY = -0.52, dragging = false, lastX = 0, lastY = 0;
-    watch.rotation.set(targetX, targetY, -0.13);
+    let dragging = false, activePointer = null;
+    watch.rotation.set(0.26, -0.52, -0.13);
+    const homeRotation=watch.quaternion.clone(),targetRotation=homeRotation.clone();
+    const lastBall=new THREE.Vector3(),turn=new THREE.Quaternion();
+    function ballPoint(x,y) {
+        const rect=canvas.getBoundingClientRect(),radius=Math.min(rect.width,rect.height)*0.45;
+        const point=new THREE.Vector3((x-rect.left-rect.width/2)/radius,(rect.top+rect.height/2-y)/radius,0);
+        const squared=point.x*point.x+point.y*point.y;
+        point.z=squared<=0.5?Math.sqrt(1-squared):0.5/Math.sqrt(squared);
+        return point.normalize();
+    }
     let visible = true, frame = 0, previousTime = 0;
     function draw(time = 0) {
         frame = 0;
         const t = time / 1000;
         const blend = motion.matches ? 1 : 1 - Math.exp(-12 * Math.min(0.1, Math.max(0, time-previousTime)/1000));
         previousTime = time;
-        watch.rotation.x += (targetX - watch.rotation.x) * blend;
-        watch.rotation.y += (targetY - watch.rotation.y) * blend;
+        watch.quaternion.slerp(targetRotation,blend);
         for (const tile of tiles) {
             const pulse = motion.matches ? 0 : Math.pow(Math.max(0, Math.sin(t * tile.speed + tile.phase)), 6);
             tile.mesh.rotation.x = tile.base + tile.axisX * pulse * 0.07;
@@ -47,7 +55,7 @@ try {
         secondsHand.rotation.z = -Math.PI * 0.92 - (motion.matches ? 0 : t * Math.PI / 30);
         renderer.render(scene, camera);
         canvas.dataset.ready = 'true';
-        if (visible && !document.hidden && (!motion.matches || dragging || Math.abs(targetY-watch.rotation.y) > 0.001 || Math.abs(targetX-watch.rotation.x) > 0.001)) frame = requestAnimationFrame(draw);
+        if (visible && !document.hidden && (!motion.matches || dragging || watch.quaternion.angleTo(targetRotation)>0.001)) frame = requestAnimationFrame(draw);
     }
     function wake() { if (!frame && visible && !document.hidden) frame = requestAnimationFrame(draw); }
     function resize() {
@@ -60,26 +68,30 @@ try {
         wake();
     }
     canvas.addEventListener('pointerdown', event => {
-        dragging = true; lastX = event.clientX; lastY = event.clientY;
+        if(activePointer!==null)return;
+        dragging = true;activePointer=event.pointerId;lastBall.copy(ballPoint(event.clientX,event.clientY));
         canvas.setPointerCapture(event.pointerId); canvas.classList.add('is-dragging'); wake();
     });
     canvas.addEventListener('pointermove', event => {
-        if (!dragging) return;
-        targetY += (event.clientX-lastX) * 0.009;
-        targetX += (event.clientY-lastY) * 0.007;
-        lastX = event.clientX; lastY = event.clientY; wake();
+        if (!dragging||event.pointerId!==activePointer) return;
+        const next=ballPoint(event.clientX,event.clientY);
+        turn.setFromUnitVectors(lastBall,next);
+        targetRotation.premultiply(turn).normalize();lastBall.copy(next);wake();
     });
-    const release = () => { dragging = false; canvas.classList.remove('is-dragging'); };
+    const release = event => { if(event.pointerId!==activePointer)return;dragging = false;activePointer=null;canvas.classList.remove('is-dragging'); };
     canvas.addEventListener('pointerup', release);
     canvas.addEventListener('pointercancel', release);
     canvas.addEventListener('lostpointercapture', release);
     canvas.addEventListener('keydown', event => {
-        if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(event.key)) return;
+        if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','q','e','Q','E'].includes(event.key)) return;
         event.preventDefault();
-        if (event.key === 'Home') { targetX = 0.26; targetY = -0.52; }
-        else if (event.key === 'ArrowLeft') targetY -= 0.15;
-        else if (event.key === 'ArrowRight') targetY += 0.15;
-        else targetX += event.key === 'ArrowUp' ? -0.1 : 0.1;
+        if (event.key === 'Home') targetRotation.copy(homeRotation);
+        else {
+            const key=event.key.toLowerCase();
+            const axis=new THREE.Vector3(key==='arrowup'||key==='arrowdown'?1:0,key==='arrowleft'||key==='arrowright'?1:0,key==='q'||key==='e'?1:0);
+            const angle=['arrowleft','arrowup','q'].includes(key)?-0.15:0.15;
+            targetRotation.premultiply(turn.setFromAxisAngle(axis,angle)).normalize();
+        }
         wake();
     });
     new ResizeObserver(resize).observe(canvas);
