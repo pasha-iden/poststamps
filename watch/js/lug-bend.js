@@ -24,6 +24,19 @@ export function bendLug(source) {
                 const area=new THREE.Vector3().subVectors(vertices[1].p,vertices[0].p).cross(new THREE.Vector3().subVectors(vertices[2].p,vertices[0].p));
                 if(area.lengthSq()<1e-14)continue;
                 for(const v of vertices) {
+                    // Round only the inner / case-back corner of the free end.
+                    // The outer (dial-side) corner keeps its original small bevel.
+                    // Fade out before the root so the approved joint stays untouched.
+                    const u=THREE.MathUtils.clamp((v.p.y-19)/4.43,0,1);
+                    const weight=u*u*(3-2*u);
+                    const dw=u>0&&u<1?6*u*(1-u)/4.43:0;
+                    const dz=Math.min(0,v.p.z-2.8);
+                    const arc=Math.sqrt(3.2*3.2-dz*dz);
+                    const recess=3.2-arc;
+                    const scaleY=1-dw*recess;
+                    const ny=v.n.y/scaleY;
+                    v.n.set(v.n.x,ny,v.n.z+weight*dz/arc*ny);
+                    v.p.y-=weight*recess;
                     const raw=(v.p.y-13)/10.8,t=THREE.MathUtils.clamp(raw,0,1);
                     const slope=raw>0&&raw<1?6.4*t/10.8:0;
                     positions.push(11.9+(v.p.x-11.9)*0.84,13+(v.p.y-13)*0.85,(v.p.z-3.2*t*t)*0.8);

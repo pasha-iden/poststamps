@@ -40,14 +40,16 @@ export function buildWatch(m) {
             const jointY=10.283+(18.5456-jointX)*(14.87-10.283)/(18.5456-11.9);
             const rootX=11.9+(jointX-11.9)/0.84;
             const rootY=13+(jointY-13)/0.85;
-            s.moveTo(11.9,23.2); s.lineTo(11.9,15.2); s.lineTo(rootX,rootY);
+            s.moveTo(11.9,23.15); s.lineTo(11.9,15.2); s.lineTo(rootX,rootY);
             // Frontal reference: a short root lip, immediately followed by the
             // concave sweep to the strap; no tall straight extension at the root.
             s.lineTo(19.5,11.8);
-            s.bezierCurveTo(15.8,14.8,14.1,19.7,13.5,23.4);
-            s.quadraticCurveTo(13.15,23.8,12.5,23.8);
-            s.quadraticCurveTo(11.9,23.8,11.9,23.2);s.closePath();
-            const g=bendLug(new THREE.ExtrudeGeometry(s,{depth:4,bevelEnabled:true,bevelSegments:6,steps:1,bevelSize:0.28,bevelThickness:0.28,curveSegments:32}));
+            s.bezierCurveTo(15.8,14.8,13.5,19.05,13.5,23.15);
+            // Straight tip with perpendicular sides in plan view; the inner
+            // thickness corner is rounded separately by bendLug.
+            s.lineTo(11.9,23.15);s.closePath();
+            // Depth segments resolve the rounded end in side view, not a frontal cap.
+            const g=bendLug(new THREE.ExtrudeGeometry(s,{depth:4,bevelEnabled:true,bevelSegments:6,steps:24,bevelSize:0.28,bevelThickness:0.28,curveSegments:32}));
             g.scale(sign,end,1);
             // Mirror all attributes together, retaining the smooth bent normals.
             if(sign*end<0)for(const attribute of Object.values(g.attributes)) {
