@@ -42,7 +42,7 @@ try {
         for (const tile of tiles) {
             const pulse = motion.matches ? 0 : Math.pow(Math.max(0, Math.sin(t * tile.speed + tile.phase)), 6);
             tile.mesh.rotation.x = tile.base + tile.axisX * pulse * 0.07;
-            tile.mesh.rotation.y = tile.base * 0.4 + tile.axisY * pulse * 0.07;
+            tile.mesh.rotation.y = tile.baseY + tile.axisY * pulse * 0.07;
         }
         secondsHand.rotation.z = -Math.PI * 0.92 - (motion.matches ? 0 : t * Math.PI / 30);
         renderer.render(scene, camera);
@@ -66,7 +66,7 @@ try {
     canvas.addEventListener('pointermove', event => {
         if (!dragging) return;
         targetY += (event.clientX-lastX) * 0.009;
-        targetX = THREE.MathUtils.clamp(targetX + (event.clientY-lastY) * 0.007, -1.2, 1.2);
+        targetX += (event.clientY-lastY) * 0.007;
         lastX = event.clientX; lastY = event.clientY; wake();
     });
     const release = () => { dragging = false; canvas.classList.remove('is-dragging'); };
@@ -79,7 +79,7 @@ try {
         if (event.key === 'Home') { targetX = 0.26; targetY = -0.52; }
         else if (event.key === 'ArrowLeft') targetY -= 0.15;
         else if (event.key === 'ArrowRight') targetY += 0.15;
-        else targetX = THREE.MathUtils.clamp(targetX + (event.key === 'ArrowUp' ? -0.1 : 0.1), -1.2, 1.2);
+        else targetX += event.key === 'ArrowUp' ? -0.1 : 0.1;
         wake();
     });
     new ResizeObserver(resize).observe(canvas);

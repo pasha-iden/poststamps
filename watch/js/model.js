@@ -64,14 +64,17 @@ export function buildWatch(m) {
     add(extrude(border,0.12,0),m.face,0,0,0.918);
 
     const tiles=[];
+    const candidates=layout.map((cell,index)=>({cell,index})).filter(({cell})=>Math.hypot(cell.cx,cell.cy)<15.4).map(({index})=>index);
+    for(let i=candidates.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
+    const animated=new Set(candidates.slice(0,114));
     let id=0;
     for(const {points,cx,cy} of layout) {
             const local=points.map(v=>[(v[0]-cx)*0.987,(v[1]-cy)*0.987]);
             const mesh=add(extrude(polygon(local),0.12,0.008),m.face,cx,cy,0.91);
             mesh.castShadow=false;
-            const base=id%3===0 ? Math.sin(id*2.399)*0.075 : 0;
-            mesh.rotation.x=base; mesh.rotation.y=base*0.4;
-            if(Math.hypot(cx,cy)<15.4 && id%5===0) tiles.push({mesh,base,phase:id*2.399,axisX:Math.cos(id*1.7),axisY:Math.sin(id*1.7),speed:0.45+(id%7)*0.045});
+            const tilted=Math.random()<1/3,base=tilted?(Math.random()-0.5)*0.15:0,baseY=tilted?(Math.random()-0.5)*0.09:0;
+            mesh.rotation.x=base; mesh.rotation.y=baseY;
+            if(animated.has(id)){const axis=Math.random()*Math.PI*2;tiles.push({mesh,base,baseY,phase:Math.random()*Math.PI*2,axisX:Math.cos(axis),axisY:Math.sin(axis),speed:0.45+Math.random()*0.27});}
             id++;
     }
     // Skeletonised hands; each group rotates around the central spindle.
