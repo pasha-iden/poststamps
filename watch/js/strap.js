@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js';
-import { engraving } from './surface-details.js';
+import { engravingContours } from './engraving-contours.js';
 
 const RY=33, RZ=35.5, CZ=-28;
 export const STRAP_START=Math.asin(22/RY);
@@ -113,14 +113,26 @@ export function buildClosedStrap(m) {
     // The lower half owns the axle; the upper perforated half passes freely through the frame.
     const buckle=new THREE.Group();place(buckle,buckleAngle,2.85);group.add(buckle);
     const metal=(shape,depth)=>new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSize:0.18,bevelThickness:0.18,bevelSegments:3,curveSegments:12});
-    add(metal(roundedRect(-12.2,-6.8,24.4,6.1,0.45),1.25),m.titanium,buckle);
+    // Solid floor at z=1.28; the upper 0.15 mm is cut through with lettering.
+    const bridgeOutline=()=>roundedRect(-12.2,-6.8,24.4,6.1,0.45);
+    add(metal(bridgeOutline(),1.10),m.titanium,buckle);
+    const label=document.createElement('canvas');label.width=1024;label.height=256;
+    const ctx=label.getContext('2d');ctx.font='52px Arial';ctx.textAlign='center';
+    ctx.fillText('KIRILL CHERNETSKIY',512,148);
+    const cuts=engravingContours(label,21,3),bridgeTop=bridgeOutline();
+    const located=path=>path.getPoints().map(p=>new THREE.Vector2(-p.x,-p.y-3.9));
+    for(const cut of cuts)bridgeTop.holes.push(new THREE.Path(located(cut)));
+    const cap=shape=>new THREE.ExtrudeGeometry(shape,{depth:0.15,bevelEnabled:false,curveSegments:12}).translate(0,0,1.28);
+    add(cap(bridgeTop),m.titanium,buckle);
+    for(const cut of cuts)for(const counter of cut.holes)
+        add(cap(new THREE.Shape(located(counter))),m.titanium,buckle);
     const tangGeometry=metal(roundedRect(-1.25,-1.15,2.5,6.65,0.3),0.55);
     const tangPositions=tangGeometry.attributes.position;
     for(let i=0;i<tangPositions.count;i++) {
         const y=tangPositions.getY(i),height=THREE.MathUtils.lerp(0.35,-3.1,THREE.MathUtils.smoothstep(y,-0.65,1.1));
         tangPositions.setZ(i,tangPositions.getZ(i)+height);
     }
-    tangGeometry.computeVertexNormals();add(tangGeometry,m.polished,buckle);
+    tangGeometry.computeVertexNormals();add(tangGeometry,m.titanium,buckle);
     for(const sign of [-1,1]) {
         const cheek=new THREE.Shape();cheek.moveTo(-6.5,0);cheek.lineTo(5.5,-4);cheek.quadraticCurveTo(7,-4.05,7,-2.8);
         cheek.lineTo(6.7,-2.25);cheek.lineTo(-6.5,1.1);cheek.closePath();
@@ -128,7 +140,7 @@ export function buildClosedStrap(m) {
         for(let i=0;i<rp.count;i++)rp.setXYZ(i,rp.getZ(i),rp.getX(i),rp.getY(i));
         railGeometry.computeVertexNormals();
         const rail=add(railGeometry,m.titanium,buckle);rail.position.set(sign*11.4-0.425,0,0);
-        const axle=add(new THREE.CylinderGeometry(0.43,0.43,0.12,16),m.dark,buckle);axle.rotation.z=Math.PI/2;axle.position.set(sign*12,hingeY,-3.1);
+        const axle=add(new THREE.CylinderGeometry(0.43,0.43,0.12,16),m.titanium,buckle);axle.rotation.z=Math.PI/2;axle.position.set(sign*12,hingeY,-3.1);
     }
     const axle=add(new THREE.CylinderGeometry(0.45,0.45,22.8,24),m.titanium,buckle);axle.rotation.z=Math.PI/2;axle.position.set(0,hingeY,-3.1);
     const fold=add(new THREE.CylinderGeometry(1.25,1.25,20.2,32),m.leather,buckle);fold.rotation.z=Math.PI/2;fold.position.set(0,hingeY,-3.1);
@@ -137,8 +149,6 @@ export function buildClosedStrap(m) {
         stitch.rotateZ(Math.PI/2);stitch.position.x=sign*(6.8+i*0.8);
     }
     group.userData.buckleAttachment='lower';
-    const signed=engraving(21,3,ctx=>{ctx.font='52px Arial';ctx.textAlign='center';ctx.fillText('KIRILL CHERNETSKIY',512,148);});
-    signed.position.set(0,-3.9,1.46);signed.rotation.z=Math.PI;buckle.add(signed);
     for(const angle of [Math.PI+0.22,Math.PI+0.47]) {
         const outer=roundedRect(-11.5,-1.7,23,6.3,1.1),inner=roundedRect(-10.5,-0.7,21,4.3,0.65);
         outer.holes.push(new THREE.Path(inner.getPoints(12)));

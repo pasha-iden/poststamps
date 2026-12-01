@@ -1,5 +1,9 @@
 import * as THREE from './three.module.js';
 import { createLeatherMaterial } from './leather-material.js';
+import { titaniumMaterial } from './titanium-material.js';
+
+// Set to false to restore the previous two-finish procedural shader exactly.
+const USE_LEGACY_METAL_GRAIN = true;
 
 export function createMaterials() {
     let seed = 421;
@@ -16,15 +20,21 @@ export function createMaterials() {
     const grain = new THREE.CanvasTexture(grainCanvas);
     grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
     grain.repeat.set(0.3,0.3);
-    const coarseGrain=grain.clone();coarseGrain.repeat.set(0.12,0.12);
-    const committedGrain=grain.clone();committedGrain.repeat.set(5,5);
+    // Extruded faces use millimetre UVs: 5 repeats/mm made the grain subpixel.
+    const dialGrain=grain.clone();dialGrain.repeat.set(0.035,0.035);
+    const caseGrain=grain.clone();caseGrain.repeat.set(0.065,0.065);
+    const metalMaterial=(parameters,finish)=>USE_LEGACY_METAL_GRAIN
+        ? new THREE.MeshStandardMaterial({...parameters,
+            bumpMap:finish==='dial'?dialGrain:caseGrain,
+            bumpScale:finish==='dial'?0.18:0.045})
+        : titaniumMaterial(parameters,finish);
     return {
-        titanium: new THREE.MeshStandardMaterial({color:0xababaa,metalness:1,roughness:0.78,bumpMap:grain,bumpScale:0.002}),
-        polished: new THREE.MeshStandardMaterial({color:0xb7b7b5,metalness:1,roughness:0.68,bumpMap:grain,bumpScale:0.002}),
+        titanium: metalMaterial({color:0xababaa,metalness:1,roughness:0.72},'case'),
+        polished: metalMaterial({color:0xb7b7b5,metalness:1,roughness:0.62},'case'),
         rim: new THREE.MeshStandardMaterial({color:0xb7b7b5,metalness:1,roughness:0.26}),
-        face: new THREE.MeshStandardMaterial({color:0x92908c,metalness:1,roughness:0.48}),
-        hands: new THREE.MeshStandardMaterial({color:0x989692,metalness:1,roughness:0.47,bumpMap:committedGrain,bumpScale:0.001}),
-        seconds: new THREE.MeshStandardMaterial({color:0x282827,metalness:0.7,roughness:0.8,bumpMap:coarseGrain,bumpScale:0.003}),
+        face: metalMaterial({color:0x92908c,metalness:1,roughness:0.50},'dial'),
+        hands: metalMaterial({color:0x989692,metalness:1,roughness:0.49},'dial'),
+        seconds: metalMaterial({color:0x282827,metalness:0.7,roughness:0.8},'dial'),
         dark: new THREE.MeshStandardMaterial({color:0x242424,metalness:0.65,roughness:0.5}),
         leather: createLeatherMaterial(),
         lining: new THREE.MeshStandardMaterial({color:0x272321,roughness:0.9,bumpMap:grain,bumpScale:0.04}),
