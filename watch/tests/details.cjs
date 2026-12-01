@@ -20,7 +20,7 @@ const fs=require('node:fs');
   ray.ray.origin.x=5;const leatherSolid=ray.intersectObject(strap,true).length>0;
   const light=new THREE.DirectionalLight(0xfffaf2,3);light.position.set(-35,65,85);scene.add(light);scene.add(new THREE.HemisphereLight(0xffffff,0x444444,1));
   const camera=new THREE.PerspectiveCamera(30,1,1,600);
-  window.preview=(position,target=[0,0,0])=>{camera.position.set(...position);camera.lookAt(...target);light.position.set(position[0]-35,position[1]+65,position[2]);scene.environmentRotation.y=Math.atan2(position[0],position[2]);renderer.render(scene,camera);};
+  window.preview=(position,target=[0,0,0])=>{camera.fov=position[2]===-27?42:30;camera.updateProjectionMatrix();camera.position.set(...position);camera.lookAt(...target);light.position.set(position[0]-35,position[1]+65,position[2]);scene.environmentRotation.y=Math.atan2(position[0],position[2]);renderer.render(scene,camera);};
   let vertices=0,invalid=0;model.watch.traverse(o=>{if(o.isMesh){vertices+=o.geometry.attributes.position.count;for(const value of o.geometry.attributes.position.array)if(!Number.isFinite(value))invalid++;}});
   window.preview([60,55,195]);return {vertices,invalid,facets:model.watch.userData.facetCount,moving:model.tiles.length,holeOpen,leatherSolid};
  });

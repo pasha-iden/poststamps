@@ -1,8 +1,9 @@
 import * as THREE from './three.module.js';
 import { createDialLayout, dialOutline } from './dial-layout.js';
 import { buildClosedStrap } from './strap.js';
-import { engravedMaterial } from './surface-details.js';
 import { bendLug } from './lug-bend.js';
+import { technicalText, scriptText } from './back-lettering.js';
+import { engravingContours } from './engraving-contours.js';
 
 // Dimensions in millimetres; exterior reconstructed from the workshop photographs.
 export function buildWatch(m) {
@@ -140,35 +141,74 @@ export function buildWatch(m) {
     add(new THREE.CylinderGeometry(2.45,2.45,2.8,64),m.titanium,0,1.2,0,crownGroup);
     for(let i=0;i<24;i++) { const a=i*Math.PI*2/24; const tooth=add(new THREE.BoxGeometry(0.32,2.5,0.25),m.polished,Math.cos(a)*2.44,1.2,Math.sin(a)*2.44,crownGroup);tooth.rotation.y=-a; }
     add(new THREE.CylinderGeometry(2.33,2.33,0.2,64),m.titanium,0,2.65,0,crownGroup);
-    // Engraved plaque on the flat left flank.
+    // Raised titanium plaque on the flank, with real recessed lettering.
     const plaqueCanvas=document.createElement('canvas');plaqueCanvas.width=1024;plaqueCanvas.height=256;
-    const pc=plaqueCanvas.getContext('2d');pc.fillStyle='#888682';pc.fillRect(0,0,1024,256);
-    pc.strokeStyle='#353430';pc.lineWidth=7;pc.strokeRect(22,22,980,212);
-    pc.fillStyle='#292826';pc.textAlign='center';pc.font='bold 54px Arial';pc.fillText('KIRILL CHERNETSKIY',512,116);
-    pc.font='italic 52px Georgia';pc.fillText('Geometry',512,186);
-    const plaqueTexture=new THREE.CanvasTexture(plaqueCanvas);plaqueTexture.colorSpace=THREE.SRGBColorSpace;
-    const plaque=add(new THREE.PlaneGeometry(17.6,2.6),new THREE.MeshStandardMaterial({map:plaqueTexture,metalness:0.65,roughness:0.55}),-19.06,0,-1.3);
-    plaque.rotation.set(0,-Math.PI/2,Math.PI/2);
+    const pc=plaqueCanvas.getContext('2d');
+    pc.translate(1024,256);pc.rotate(Math.PI);
+    technicalText(pc,'KIRILL CHERNETSKIY',512,91,49,{tracking:.2});
+    scriptText(pc,512,191,67);
+    const plaqueOutline=()=>polygon([[-8.8,-1.3],[8.8,-1.3],[8.8,1.3],[-8.8,1.3]]);
+    const plaqueCuts=engravingContours(plaqueCanvas,17.6,2.6);
+    const plaquePart=(g,mat)=>{
+        const mesh=add(g,mat,-19,0,-1.3);
+        mesh.rotation.set(0,-Math.PI/2,Math.PI/2);return mesh;
+    };
+    plaquePart(extrude(plaqueOutline(),.16,.025),m.titanium);
+    const plaqueTop=plaqueOutline();
+    for(const shape of plaqueCuts)plaqueTop.holes.push(new THREE.Path(shape.getPoints()));
+    plaquePart(extrude(plaqueTop,.10,0).translate(0,0,.16),m.titanium);
+    const plaqueFloor=m.titanium.clone();plaqueFloor.color.multiplyScalar(.6);
+    for(const shape of plaqueCuts){
+        plaquePart(new THREE.ShapeGeometry(shape).translate(0,0,.19),plaqueFloor);
+        for(const hole of shape.holes)plaquePart(extrude(new THREE.Shape(hole.getPoints()),.10,0).translate(0,0,.16),m.titanium);
+    }
     // Solid back plate with recessed annular bands and etched lettering.
     cylinder(18.1,0.35,m.titanium,-3.95);
     profile([[17.2,-4.12],[18.1,-4.12],[18.1,-4.38],[17.95,-4.53],[17.2,-4.53],[17.2,-4.12]],m.titanium);
     const backShape=new THREE.Shape();backShape.absarc(0,0,16.98,0,Math.PI*2,false);
-    const slotPath=new THREE.Path(),radius=15.45,slotHalfWidth=0.48,a0=-0.48,a1=4.43;
+    const slotPath=new THREE.Path(),radius=15.45,slotHalfWidth=0.53,a0=-0.26,a1=5.62;
     slotPath.absarc(0,0,radius+slotHalfWidth,a0,a1,false);
     slotPath.absarc(radius*Math.cos(a1),radius*Math.sin(a1),slotHalfWidth,a1,a1+Math.PI,false);
     slotPath.absarc(0,0,radius-slotHalfWidth,a1,a0,true);
     slotPath.absarc(radius*Math.cos(a0),radius*Math.sin(a0),slotHalfWidth,a0+Math.PI,a0+Math.PI*2,false);
     slotPath.closePath();backShape.holes.push(slotPath);
-    const recess=add(new THREE.ShapeGeometry(new THREE.Shape(slotPath.getPoints(128))),m.titanium,0,0,-4.33);recess.rotation.y=Math.PI;
-    const cover=add(extrude(backShape,0.46,0.035),m.titanium,0,0,-4.16);cover.rotation.y=Math.PI;
-    const label=document.createElement('canvas');label.width=label.height=1024;const ctx=label.getContext('2d');ctx.clearRect(0,0,1024,1024);ctx.fillStyle='#333333';ctx.textAlign='center';ctx.font='30px Arial';
-    const text='KIRILL CHERNETSKIY';for(let i=0;i<text.length;i++){const a=(i-(text.length-1)/2)*0.085;ctx.save();ctx.translate(512+Math.sin(a)*390,512-Math.cos(a)*390);ctx.rotate(a);ctx.fillText(text[i],0,0);ctx.restore();}
-    ctx.font='italic 30px Georgia';ctx.fillText('Geometry',512,280);ctx.font='25px Arial';ctx.fillText('TITANIUM',512,720);ctx.fillText('3 ATM',512,756);ctx.fillText('MADE IN RUSSIA',512,797);
-    ctx.font='26px Arial';ctx.fillText('000/999',755,650);
-    const backText=add(new THREE.PlaneGeometry(31,31),engravedMaterial(label,{transparent:true,depthWrite:false}),0,0,-4.663);backText.rotation.y=Math.PI;backText.castShadow=false;
+    const grooveTitanium=m.titanium.clone();grooveTitanium.color.multiplyScalar(.63);
+    const recess=add(new THREE.ShapeGeometry(new THREE.Shape(slotPath.getPoints(128))),grooveTitanium,0,0,-4.14);recess.rotation.y=Math.PI;
+    const label=document.createElement('canvas');label.width=label.height=1024;const ctx=label.getContext('2d');
+    technicalText(ctx,'KIRILL CHERNETSKIY',512,512,31,{arcRadius:405,startAngle:.55,tracking:.22});
+    ctx.save();ctx.translate(650,300);ctx.rotate(.62);scriptText(ctx,0,0,36);ctx.restore();
+    ctx.save();ctx.translate(365,745);ctx.rotate(.58);
+    technicalText(ctx,'TITANIUM',0,0,27,{tracking:.23});
+    technicalText(ctx,'3 ATM',0,39,25,{tracking:.23});ctx.restore();
+    // Bottom inscription reads left-to-right while following the lower-left rim.
+    const made='MADE IN RUSSIA',bottomRadius=423,step=.063;
+    for(let i=0;i<made.length;i++){
+        const a=-.42+(i-(made.length-1)/2)*step;
+        ctx.save();ctx.translate(512+Math.sin(a)*bottomRadius,512+Math.cos(a)*bottomRadius);ctx.rotate(-a);
+        technicalText(ctx,made[i],0,0,28);ctx.restore();
+    }
+    // Place the serial across the solid bridge between the two groove caps,
+    // using the groove's own gap bisector instead of an unrelated text offset.
+    const serialAngle=-(a0+a1-Math.PI*2)/2,serialRadius=14.1;
+    ctx.save();ctx.translate(512+Math.cos(serialAngle)*serialRadius*1024/31,512+Math.sin(serialAngle)*serialRadius*1024/31);ctx.rotate(serialAngle);
+    technicalText(ctx,'000/999',0,0,29,{tracking:.19});ctx.restore();
+    // Machine every inscription into a 0.10 mm top layer. The base is the
+    // metallic floor; letter counters remain solid islands at the surface.
+    const letteringCuts=engravingContours(label,31);
+    const base=add(extrude(backShape,.395,0),m.titanium,0,0,-4.16);base.rotation.y=Math.PI;
+    for(const shape of letteringCuts)backShape.holes.push(new THREE.Path(shape.getPoints()));
+    const cover=add(extrude(backShape,.10,0),m.titanium,0,0,-4.555);cover.rotation.y=Math.PI;
+    const letterFloor=m.titanium.clone();letterFloor.color.multiplyScalar(.6);
+    for(const shape of letteringCuts){
+        const floor=add(new THREE.ShapeGeometry(shape),letterFloor,0,0,-4.565);floor.rotation.y=Math.PI;
+        for(const hole of shape.holes){
+            const island=add(extrude(new THREE.Shape(hole.getPoints()),.10,0),m.titanium,0,0,-4.555);island.rotation.y=Math.PI;
+        }
+    }
     const screwMat=new THREE.MeshStandardMaterial({color:0xb8a16b,metalness:0.85,roughness:0.4});
-    const screw=cylinder(0.8,0.12,screwMat,-4.66,32);screw.position.set(11,8,-4.66);
-    const slot=add(new THREE.BoxGeometry(0.13,1.05,0.04),m.dark,11,8,-4.75);slot.rotation.z=-0.3;
+    const screw=cylinder(0.72,0.12,screwMat,-4.67,48);screw.position.set(11,8,-4.67);
+    add(new THREE.TorusGeometry(.68,.09,12,48),screwMat,11,8,-4.75);
+    const slot=add(new THREE.BoxGeometry(0.065,0.83,0.018),m.dark,11,8,-4.738);slot.rotation.z=-0.12;
 
     const strap=buildClosedStrap(m);
     // Bake the strap meshes with the other static parts below.
