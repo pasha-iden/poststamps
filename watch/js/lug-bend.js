@@ -23,7 +23,10 @@ export function bendLug(source) {
                 const vertices=[poly[0],poly[j],poly[j+1]];
                 const area=new THREE.Vector3().subVectors(vertices[1].p,vertices[0].p).cross(new THREE.Vector3().subVectors(vertices[2].p,vertices[0].p));
                 if(area.lengthSq()<1e-14)continue;
-                for(const v of vertices) {
+                for(const vertex of vertices) {
+                    // Fan triangles share vertices. Never deform the shared source:
+                    // repeated deformation folded adjacent triangles over each other.
+                    const v={p:vertex.p.clone(),n:vertex.n.clone(),uv:vertex.uv};
                     // Round only the inner / case-back corner of the free end.
                     // The outer (dial-side) corner keeps its original small bevel.
                     // Fade out before the root so the approved joint stays untouched.

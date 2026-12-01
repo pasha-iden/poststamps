@@ -4,8 +4,24 @@ import { engraving } from './surface-details.js';
 const RY=33, RZ=35.5, CZ=-28;
 export const STRAP_START=Math.asin(22/RY);
 export function strapFrame(angle) {
-    const normal=new THREE.Vector3(0,RZ*Math.sin(angle),RY*Math.cos(angle)).normalize();
-    return {center:new THREE.Vector3(0,RY*Math.sin(angle),CZ+RZ*Math.cos(angle)),normal};
+    const center=new THREE.Vector3(0,RY*Math.sin(angle),CZ+RZ*Math.cos(angle));
+    let dy=RY*Math.cos(angle),dz=-RZ*Math.sin(angle);
+    // Move only the two case ends to the axles inside the newly curved lugs.
+    // Fade back into the existing loop; buckle and keepers stay in place.
+    for(const sign of [-1,1]) {
+        const anchor=sign===1?STRAP_START:2*Math.PI-STRAP_START;
+        const distance=(angle-anchor)*sign;
+        if(distance< -0.02||distance>0.6)continue;
+        const t=THREE.MathUtils.clamp(distance/0.6,0,1);
+        const weight=1-t*t*(3-2*t);
+        const derivative=distance>0?-6*t*(1-t)*sign/0.6:0;
+        const shiftY=sign*(19.4-22);
+        const shiftZ=-4.6-(CZ+RZ*Math.cos(STRAP_START));
+        center.y+=shiftY*weight;center.z+=shiftZ*weight;
+        dy+=shiftY*derivative;dz+=shiftZ*derivative;
+    }
+    const normal=new THREE.Vector3(0,-dz,dy).normalize();
+    return {center,normal};
 }
 function roundedRect(x,y,w,h,r) {
     const s=new THREE.Shape();s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);
