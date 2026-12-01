@@ -6,15 +6,17 @@ export const STRAP_START=Math.asin(22/RY);
 export function strapFrame(angle) {
     const center=new THREE.Vector3(0,RY*Math.sin(angle),CZ+RZ*Math.cos(angle));
     let dy=RY*Math.cos(angle),dz=-RZ*Math.sin(angle);
-    // Move only the two case ends to the axles inside the newly curved lugs.
-    // Fade back into the existing loop; buckle and keepers stay in place.
+    // Redistribute the fit across each full shoulder, not a short bend at the
+    // lugs. Quintic blending gives continuous tangent AND curvature at the join.
+    // The overlap, buckle and keepers retain their original curve and positions.
+    const shoulderLength=Math.PI-0.72-STRAP_START;
     for(const sign of [-1,1]) {
         const anchor=sign===1?STRAP_START:2*Math.PI-STRAP_START;
         const distance=(angle-anchor)*sign;
-        if(distance< -0.02||distance>0.6)continue;
-        const t=THREE.MathUtils.clamp(distance/0.6,0,1);
-        const weight=1-t*t*(3-2*t);
-        const derivative=distance>0?-6*t*(1-t)*sign/0.6:0;
+        if(distance< -0.02||distance>shoulderLength)continue;
+        const t=THREE.MathUtils.clamp(distance/shoulderLength,0,1);
+        const weight=1-t*t*t*(10+t*(-15+6*t));
+        const derivative=distance>0?-30*t*t*(1-t)*(1-t)*sign/shoulderLength:0;
         const shiftY=sign*(19.4-22);
         const shiftZ=-4.6-(CZ+RZ*Math.cos(STRAP_START));
         center.y+=shiftY*weight;center.z+=shiftZ*weight;
