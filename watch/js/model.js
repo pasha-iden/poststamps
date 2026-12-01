@@ -101,11 +101,42 @@ export function buildWatch(m) {
     const secondsHand=new THREE.Group();secondsHand.position.z=2.47;watch.add(secondsHand);
     add(extrude(polygon([[-0.27,-4],[0.27,-4],[0,15.2]]),0.06,0.005),m.seconds,0,0,0,secondsHand);
     cylinder(0.65,0.4,m.dark,2.53,48);cylinder(0.24,0.12,m.polished,2.77,32);
-    const logo=cylinder(1.45,0.32,m.titanium,1.4,6);logo.position.y=13.8;
-    const emblem=new THREE.Mesh(new THREE.TorusGeometry(0.6,0.065,6,32,Math.PI*1.65),m.dark);emblem.position.set(0,13.8,1.59);watch.add(emblem);
+    // Raised hexagonal badge: 10% taller, lowered by 90% of a triangle's height.
+    const logoY=13.8-0.9*2.5*Math.sqrt(3)/2+0.2;
+    const logoScale=1.05;
+    const logoBottom=1.24,logoHeight=0.32*1.1*logoScale,recessDepth=0.085*logoScale;
+    const badgeGeometry=g=>g.scale(logoScale,logoScale,1);
+    const hex=()=>polygon(Array.from({length:6},(_,i)=>{
+        const a=Math.PI/2+i*Math.PI/3;return [1.45*Math.cos(a),1.45*Math.sin(a)];
+    }));
+    // Three separate symmetric recesses: horseshoe, forked column and diamond.
+    const mark=new THREE.Path();
+    mark.moveTo(-0.74,0.34);
+    mark.bezierCurveTo(-0.94,0.15,-1,-0.05,-0.96,-0.28);
+    mark.bezierCurveTo(-0.88,-0.65,-0.49,-0.8,0,-0.8);
+    mark.bezierCurveTo(0.49,-0.8,0.88,-0.65,0.96,-0.28);
+    mark.bezierCurveTo(1,-0.05,0.94,0.15,0.74,0.34);
+    mark.lineTo(0.43,0.12);mark.lineTo(0.66,0.02);
+    mark.bezierCurveTo(0.82,-0.26,0.57,-0.58,0,-0.58);
+    mark.bezierCurveTo(-0.57,-0.58,-0.82,-0.26,-0.66,0.02);
+    mark.lineTo(-0.43,0.12);mark.closePath();
+    const column=new THREE.Path();column.moveTo(0.19,-0.4);
+    column.lineTo(0.19,0.11);column.lineTo(0.72,0.65);
+    column.lineTo(0.42,0.65);column.lineTo(0,0.36);
+    column.lineTo(-0.42,0.65);column.lineTo(-0.72,0.65);
+    column.lineTo(-0.19,0.11);column.lineTo(-0.19,-0.4);column.closePath();
+    const diamond=new THREE.Path();diamond.moveTo(0,1.03);
+    diamond.lineTo(0.25,0.85);diamond.lineTo(0,0.68);diamond.lineTo(-0.25,0.85);diamond.closePath();
+    const engravedHex=hex();engravedHex.holes.push(mark,column,diamond);
+    // A solid titanium floor beneath both recesses, not a black decal or open hole.
+    add(badgeGeometry(extrude(hex(),logoHeight-recessDepth,0)),m.face,0,logoY,logoBottom);
+    add(badgeGeometry(extrude(engravedHex,recessDepth,0.008)),m.face,0,logoY,logoBottom+logoHeight-recessDepth);
+    // Subtle cavity occlusion; retain titanium's metalness/roughness on the floor.
+    const recessTitanium=m.face.clone();recessTitanium.color.multiplyScalar(0.7);
+    for(const cut of [mark,column,diamond])add(badgeGeometry(new THREE.ShapeGeometry(new THREE.Shape(cut.getPoints(32)))),recessTitanium,0,logoY,logoBottom+logoHeight-recessDepth+0.001);
     const crystal=cylinder(18.02,0.55,m.glass,3.32);crystal.castShadow=false;crystal.receiveShadow=false;
 
-    const crownGroup=new THREE.Group();crownGroup.position.set(19.2,0,-0.25);crownGroup.rotation.z=-Math.PI/2;watch.add(crownGroup);
+    const crownGroup=new THREE.Group();crownGroup.position.set(19.2,0,-3.2+3.7/2);crownGroup.rotation.z=-Math.PI/2;watch.add(crownGroup);
     add(new THREE.CylinderGeometry(2.45,2.45,2.8,64),m.titanium,0,1.2,0,crownGroup);
     for(let i=0;i<24;i++) { const a=i*Math.PI*2/24; const tooth=add(new THREE.BoxGeometry(0.32,2.5,0.25),m.polished,Math.cos(a)*2.44,1.2,Math.sin(a)*2.44,crownGroup);tooth.rotation.y=-a; }
     add(new THREE.CylinderGeometry(2.33,2.33,0.2,64),m.titanium,0,2.65,0,crownGroup);
