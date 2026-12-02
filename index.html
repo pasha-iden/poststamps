@@ -11,7 +11,9 @@
         .hero { position: relative; isolation: isolate; display: grid; min-height: 100svh; overflow: hidden; place-items: center; background: #202122; }
         #titanium { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; }
         #vignette { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-        #watch-model { position: absolute; z-index: 1; right: 4%; top: 6%; width: 47%; height: 85%; touch-action: none; cursor: grab; }
+        /* The transparent canvas supplies the live silhouette, including strap
+           openings. The shadow travels with it when moved to another container. */
+        #watch-model { position: absolute; z-index: 1; right: 4%; top: 6%; width: 47%; height: 85%; touch-action: none; cursor: grab; filter: drop-shadow(38px 55px 0.7px rgb(0 0 0 / 30%)); }
         #watch-model.is-dragging { cursor: grabbing; }
         #watch-model:focus-visible { outline: 1px solid #b2b3b1; outline-offset: -8px; }
         #watch-status { position: absolute; right: 4%; bottom: 5%; width: 47%; text-align: center; font-size: 11px; letter-spacing: .12em; color: #c0c0bd; pointer-events: none; }
