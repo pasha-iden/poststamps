@@ -49,8 +49,8 @@ try {
         watch.quaternion.slerp(targetRotation,blend);
         for (const tile of tiles) {
             const pulse = motion.matches ? 0 : Math.pow(Math.max(0, Math.sin(t * tile.speed + tile.phase)), 6);
-            tile.mesh.rotation.x = tile.base + tile.axisX * pulse * 0.14;
-            tile.mesh.rotation.y = tile.baseY + tile.axisY * pulse * 0.14;
+            tile.mesh.rotation.x = tile.base + tile.axisX * pulse * 0.182;
+            tile.mesh.rotation.y = tile.baseY + tile.axisY * pulse * 0.182;
         }
         // Eight discrete beats per second, 0.75 degrees each; no interpolation.
         secondsHand.rotation.z = -Math.PI * 0.92 - (motion.matches ? 0 : Math.floor(t * 8) * Math.PI / 240);

@@ -39,6 +39,18 @@ export function createMaterials() {
             ? new MetalMaterial({...parameters,bumpMap:dialGrain,bumpScale:0.18})
             : new CaseNoiseMaterial(parameters))
         : titaniumMaterial(parameters,finish);
+    // Reflection-only cover: no transmission buffer, refraction or image blur.
+    const glass=new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:0.015,transparent:true,opacity:1,depthWrite:false,ior:1.5,clearcoat:0,envMapIntensity:0.85});
+    glass.customProgramCacheKey=()=> 'sharp-reflection-glass-v1';
+    glass.onBeforeCompile=shader=>{
+        shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+            float glassFacing=clamp(dot(normal,geometryViewDir),0.0,1.0);
+            float glassAlpha=0.10+0.55*pow(1.0-glassFacing,5.0);
+            outgoingLight=(reflectedLight.directSpecular+reflectedLight.indirectSpecular)/glassAlpha;
+            diffuseColor.a=glassAlpha;
+            #include <opaque_fragment>
+        `);
+    };
     return {
         titanium: metalMaterial({color:0xababaa,metalness:1,roughness:0.72},'case'),
         polished: metalMaterial({color:0xb7b7b5,metalness:1,roughness:0.62},'case'),
@@ -51,7 +63,7 @@ export function createMaterials() {
         lining: new THREE.MeshStandardMaterial({color:0x272321,roughness:0.9,bumpMap:grain,bumpScale:0.04}),
         leatherEdge: new THREE.MeshStandardMaterial({color:0x171717,roughness:0.78,bumpMap:grain,bumpScale:0.018}),
         stitch: new THREE.MeshStandardMaterial({color:0x33312e,roughness:0.9}),
-        glass: new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:0.02,transparent:true,opacity:0.08,depthWrite:false,ior:1.76,clearcoat:1,envMapIntensity:0.55}),
+        glass,
     };
 }
 

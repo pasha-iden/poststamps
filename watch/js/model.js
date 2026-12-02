@@ -86,6 +86,18 @@ export function buildWatch(m) {
     const opening=new THREE.Path();
     const outline=dialOutline(layout).reverse();opening.moveTo(...outline[0]);outline.slice(1).forEach(p=>opening.lineTo(...p));opening.closePath();
     border.holes.push(opening);
+    // Continue the seams at both protruding vertices beside each corner notch.
+    // Recesses have titanium floors; they are not dark lines printed on top.
+    const seamFloor=m.face.clone();seamFloor.color.multiplyScalar(0.65);
+    for(let i=0;i<6;i++)for(const side of [-1,1]){
+        const angle=i*Math.PI/3,cos=Math.cos(angle),sin=Math.sin(angle);
+        const offset=side*2.5*Math.sqrt(3)/2;
+        const end=Math.sqrt(17.53**2-offset**2);
+        const points=[[16.28,offset-0.014],[end,offset-0.014],[end,offset+0.014],[16.28,offset+0.014]]
+            .map(([r,t])=>[r*cos-t*sin,r*sin+t*cos]);
+        const cut=polygon(points);border.holes.push(new THREE.Path(cut.getPoints()));
+        add(extrude(cut,0.008,0),seamFloor,0,0,0.974);
+    }
     // Same height as the resting facet tops (0.91 + 0.12 + 0.008 bevel).
     // A real opening, not a raised disk that would hide the tilting facets.
     add(extrude(border,0.12,0),m.face,0,0,0.918);
