@@ -52,7 +52,8 @@ try {
             tile.mesh.rotation.x = tile.base + tile.axisX * pulse * 0.14;
             tile.mesh.rotation.y = tile.baseY + tile.axisY * pulse * 0.14;
         }
-        secondsHand.rotation.z = -Math.PI * 0.92 - (motion.matches ? 0 : t * Math.PI / 30);
+        // Eight discrete beats per second, 0.75 degrees each; no interpolation.
+        secondsHand.rotation.z = -Math.PI * 0.92 - (motion.matches ? 0 : Math.floor(t * 8) * Math.PI / 240);
         renderer.render(scene, camera);
         canvas.dataset.ready = 'true';
         if (visible && !document.hidden && (!motion.matches || dragging || watch.quaternion.angleTo(targetRotation)>0.001)) frame = requestAnimationFrame(draw);

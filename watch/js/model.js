@@ -100,13 +100,13 @@ export function buildWatch(m) {
             id++;
     }
     // Skeletonised hands; each group rotates around the central spindle.
-    function hand(length,width,angle,z) {
+    function hand(length,width,angle,z,slotStart,slotEnd) {
         const shape=polygon([[-width*0.48,-2],[width*0.48,-2],[width*0.5,length-1.5],[0,length],[-width*0.5,length-1.5]]);
-        const hole=new THREE.Path(); hole.moveTo(-width*0.19,2.5);hole.lineTo(-width*0.19,length-2.6);hole.lineTo(width*0.19,length-2.6);hole.lineTo(width*0.19,2.5);hole.closePath();shape.holes.push(hole);
+        const hole=new THREE.Path(); hole.moveTo(-width*0.19,slotStart);hole.lineTo(-width*0.19,slotEnd);hole.lineTo(width*0.19,slotEnd);hole.lineTo(width*0.19,slotStart);hole.closePath();shape.holes.push(hole);
         const group=new THREE.Group();group.position.z=z;group.rotation.z=angle;watch.add(group);
         add(extrude(shape,0.16,0.035),m.hands,0,0,0,group);return group;
     }
-    hand(10,1.55,Math.PI/3,1.72);hand(14.1,1.2,-Math.PI/3,2.05);
+    hand(10,1.55,Math.PI/3,1.72,1.5,5.5);hand(14.1,1.2,-Math.PI/3,2.05,1.3,10.3);
     const secondsHand=new THREE.Group();secondsHand.position.z=2.47;watch.add(secondsHand);
     add(extrude(polygon([[-0.27,-4],[0.27,-4],[0,15.2]]),0.06,0.005),m.seconds,0,0,0,secondsHand);
     cylinder(0.65,0.4,m.dark,2.53,48);cylinder(0.24,0.12,m.polished,2.77,32);
