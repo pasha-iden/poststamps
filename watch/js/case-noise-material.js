@@ -3,7 +3,7 @@ import { MetalMaterial } from './metal-material.js';
 
 // Color noise only, attached to the metal. No bump or normal perturbation.
 export class CaseNoiseMaterial extends MetalMaterial {
-    customProgramCacheKey(){return 'case-color-noise-highlight-v2';}
+    customProgramCacheKey(){return 'case-color-noise-linear-lighting-v3';}
     onBeforeCompile(shader){
         super.onBeforeCompile(shader);
         shader.vertexShader=shader.vertexShader.replace('#include <common>',
