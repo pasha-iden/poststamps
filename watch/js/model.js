@@ -16,7 +16,13 @@ export function buildWatch(m) {
         const g = new THREE.CylinderGeometry(radius,radius,depth,segments); g.rotateX(Math.PI/2);
         return add(g,mat,0,0,z);
     };
-    const profile = (points,mat) => {
+    const profile = (points,mat,sharp=false) => {
+        // Separate profile segments preserve sharp section corners while
+        // keeping smooth circular normals around the cylinder.
+        if(sharp){
+            for(let i=1;i<points.length;i++)profile([points[i-1],points[i]],mat);
+            return;
+        }
         const g = new THREE.LatheGeometry(points.map(p=>new THREE.Vector2(...p)),128); g.rotateX(Math.PI/2);
         return add(g,mat);
     };
@@ -24,7 +30,9 @@ export function buildWatch(m) {
     const polygon = points => {
         const shape = new THREE.Shape(); shape.moveTo(...points[0]); points.slice(1).forEach(p=>shape.lineTo(...p)); shape.closePath(); return shape;
     };
-    profile([[17,-3.6],[18.9,-3.6],[18.9,2],[17,2],[17,-3.6]],m.titanium);
+    // Narrow only above the side plates (their bevel ends at z=0.74).
+    // A continuous outer wall removes the recessed seam between stacked rings.
+    profile([[17,-3.6],[18.9,-3.6],[18.9,0.74],[18.4,0.94],[18.4,3.6],[17.55,3.6],[17.55,0.85],[17,0.85],[17,-3.6]],m.titanium,true);
     // Two flat case sides with fine bevels, rather than a purely cylindrical shell.
     for(const sign of [-1,1]) {
         // The side itself reaches each lug root: no separate wedge-shaped connector.
@@ -62,14 +70,19 @@ export function buildWatch(m) {
             add(g,m.titanium,0,0,-2.8);
         }
     }
-    profile([[17,2],[18.7,2],[18.9,2.5],[18.9,3.45],[18.7,3.6],[18.2,3.6],[18.05,3.5],[18.05,2.4],[17,2]],m.titanium);
-    const rim=profile([[18.12,3.6],[18.23,3.76],[18.65,3.76],[18.76,3.64],[18.62,3.58],[18.24,3.58],[18.12,3.6]],m.rim);
+    const rim=profile([[17.55,3.6],[17.55,3.7],[17.61,3.76],[18.3,3.76],[18.4,3.64],[18.4,3.6]],m.rim);
     // The sub-millimetre lip is lit by the environment; shadow-map precision causes striping here.
     rim.castShadow=false;rim.receiveShadow=false;
-    profile([[16.8,0.9],[17.2,0.9],[18.05,3.5],[18.2,3.5],[17.1,0.8],[16.8,0.9]],m.titanium);
     cylinder(17.2,0.3,m.dark,0.65);
     const layout=createDialLayout();
-    const border=new THREE.Shape();border.absarc(0,0,17.2,0,Math.PI*2,false);
+    // One uninterrupted dial surface. Match the wall's angular tessellation
+    // exactly: no overlapping extension ring and no mismatched circular edges.
+    const border=new THREE.Shape();
+    for(let i=0;i<128;i++){
+        const angle=i*Math.PI*2/128,x=17.55*Math.sin(angle),y=-17.55*Math.cos(angle);
+        if(i===0)border.moveTo(x,y);else border.lineTo(x,y);
+    }
+    border.closePath();
     const opening=new THREE.Path();
     const outline=dialOutline(layout).reverse();opening.moveTo(...outline[0]);outline.slice(1).forEach(p=>opening.lineTo(...p));opening.closePath();
     border.holes.push(opening);
@@ -143,7 +156,7 @@ export function buildWatch(m) {
     // Subtle cavity occlusion; retain titanium's metalness/roughness on the floor.
     const recessTitanium=m.face.clone();recessTitanium.color.multiplyScalar(0.7);
     for(const cut of [mark,column,diamond])add(badgeGeometry(new THREE.ShapeGeometry(new THREE.Shape(cut.getPoints(32)))),recessTitanium,0,logoY,logoBottom+logoHeight-recessDepth+0.001);
-    const crystal=cylinder(18.02,0.55,m.glass,3.32);crystal.castShadow=false;crystal.receiveShadow=false;
+    const crystal=cylinder(17.53,0.55,m.glass,3.32);crystal.castShadow=false;crystal.receiveShadow=false;
 
     const crownGroup=new THREE.Group();crownGroup.position.set(19.2,0,-3.2+3.7/2);crownGroup.rotation.z=-Math.PI/2;watch.add(crownGroup);
     // Shorten axially by 20%, keeping the inner contact at local y = -0.2.
