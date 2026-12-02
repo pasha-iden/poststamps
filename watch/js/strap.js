@@ -39,6 +39,7 @@ export function buildClosedStrap(m) {
     };
     const halfWidth=angle=>10+2*Math.min(1,Math.abs(angle-Math.PI)/(Math.PI-STRAP_START));
     const lift=angle=>2.25*THREE.MathUtils.smoothstep(angle,Math.PI-0.28,Math.PI-0.05);
+    let tangSlope=0;
     function band(start,end,tail=false) {
         const length=(end-start)*RY,s=new THREE.Shape(),steps=160;
         const widthAt=y=>halfWidth(start+y/RY)-(tail?3.5*THREE.MathUtils.smoothstep(y,length-5,length):0);
@@ -54,7 +55,16 @@ export function buildClosedStrap(m) {
         function emit(a,b,c,material) {
             const first=positions.length/3;
             for(const v of [a,b,c]) {
-                const angle=start+v.y/RY,{center,normal}=strapFrame(angle),height=v.z-0.95+(tail?lift(angle):0);
+                let angle=start+v.y/RY;
+                if(tail){
+                    // The aperture stays rectangular on the face; its passage follows
+                    // the straight diagonal tongue through the leather thickness.
+                    const distance=Math.abs((angle-(Math.PI-0.15))*RY);
+                    const influence=(1-THREE.MathUtils.smoothstep(distance,0.9,4.0))
+                        *(1-THREE.MathUtils.smoothstep(Math.abs(v.x),1.85,4));
+                    angle+=tangSlope*(v.z-2.03)*influence/RY;
+                }
+                const {center,normal}=strapFrame(angle),height=v.z-0.95+(tail?lift(angle):0);
                 positions.push(v.x,center.y+normal.y*height,center.z+normal.z*height);uv.push((v.x+12)/24,v.y/24);
             }
             groups.push({start:first,count:3,materialIndex:material});
@@ -101,20 +111,80 @@ export function buildClosedStrap(m) {
         }
         g.dispose();
         const anchor=tail?start:end;
-        const fold=add(new THREE.CylinderGeometry(1.35,1.35,23.5,24),m.leather);fold.rotation.z=Math.PI/2;fold.position.copy(strapFrame(anchor).center);
+        // A flattened leather return, tangent to the strap, instead of a separate roller.
+        const section=new THREE.Shape();section.moveTo(0,0.95);
+        section.bezierCurveTo(-1.9,0.95,-1.9,-1.45,0,-1.45);
+        section.lineTo(3,-1.45);section.lineTo(3,-0.95);section.lineTo(0,-0.85);
+        section.bezierCurveTo(-1.05,-0.85,-1.05,0.35,0,0.35);section.closePath();
+        const foldGeometry=new THREE.ExtrudeGeometry(section,{depth:23.5,bevelEnabled:false,curveSegments:24});
+        const {center,normal}=strapFrame(anchor),direction=tail?1:-1;
+        const tangent=new THREE.Vector3(0,normal.z,-normal.y).multiplyScalar(direction);
+        const fp=foldGeometry.attributes.position,fu=foldGeometry.attributes.uv;
+        for(let i=0;i<fp.count;i++){
+            const s=fp.getX(i),h=fp.getY(i),x=fp.getZ(i)-11.75;
+            fu.setXY(i,(x+12)/24,((anchor-start)*RY+direction*s)/24);
+        }
+        const transform=new THREE.Matrix4().makeBasis(tangent,normal,new THREE.Vector3(1,0,0));
+        transform.setPosition(center.clone().add(new THREE.Vector3(-11.75,0,0)));
+        foldGeometry.applyMatrix4(transform);
+        if(direction<0)for(const attribute of Object.values(foldGeometry.attributes))
+            for(let i=0;i<attribute.count;i+=3)for(let k=0;k<attribute.itemSize;k++){
+                const a=(i+1)*attribute.itemSize+k,b=(i+2)*attribute.itemSize+k;
+                const value=attribute.array[a];attribute.array[a]=attribute.array[b];attribute.array[b]=value;
+            }
+        add(foldGeometry,m.leather);
         for(const direction of [-1,1])for(let i=0;i<4;i++) {
             const thread=place(add(new THREE.CapsuleGeometry(0.075,0.7,3,6),m.stitch),anchor+(tail?1:-1)*0.065,1.13);
             thread.rotateZ(Math.PI/2);thread.position.x=direction*(8.1+i*0.85);
         }
     }
-    band(STRAP_START,Math.PI+0.62,true);
     const buckleAngle=Math.PI-0.15,hingeY=5.3,hingeAngle=buckleAngle+hingeY/RY;
-    band(hingeAngle,Math.PI*2-STRAP_START);
     // The lower half owns the axle; the upper perforated half passes freely through the frame.
-    const buckle=new THREE.Group();place(buckle,buckleAngle,2.85);group.add(buckle);
+    const buckle=new THREE.Group();group.add(buckle);
+    const hingeLocal=new THREE.Vector3(0,hingeY,-3.1),hingeWorld=strapFrame(hingeAngle).center;
+    const hingeNormal=strapFrame(hingeAngle).normal;
+    const hingeRotation=-Math.atan2(hingeNormal.y,hingeNormal.z);
+    const setBuckleAngle=rotation=>{
+        buckle.rotation.x=rotation;
+        buckle.position.copy(hingeWorld).sub(hingeLocal.clone().applyEuler(buckle.rotation));
+        buckle.updateMatrixWorld(true);
+    };
+    const tailClearance=point=>{
+        let angle=Math.atan2(point.y/RY,(point.z-CZ)/RZ);if(angle<0)angle+=Math.PI*2;
+        const {center,normal}=strapFrame(angle);
+        return point.clone().sub(center).dot(normal)-(lift(angle)+1.08);
+    };
+    // Pivot about the actual lower-strap axle until the bridge rests on the upper strap.
+    let bestRotation=hingeRotation,bestGap=Infinity;
+    for(let i=-500;i<=500;i++){
+        const rotation=hingeRotation+i*0.001;setBuckleAngle(rotation);
+        let gap=Infinity;
+        for(let y=-6.8;y<=-0.7;y+=0.25)
+            gap=Math.min(gap,tailClearance(buckle.localToWorld(new THREE.Vector3(4,y,-0.18))));
+        if(gap>=0.04&&gap<bestGap){bestGap=gap;bestRotation=rotation;}
+    }
+    setBuckleAngle(bestRotation);
+    group.userData.buckleClearance=bestGap;
+    const holeFrame=strapFrame(buckleAngle);
+    const holeTop=holeFrame.center.clone().addScaledVector(holeFrame.normal,lift(buckleAngle)+1.08);
+    const tongueDirection=holeTop.clone().sub(hingeWorld).normalize();
+    const holeTangent=new THREE.Vector3(0,holeFrame.normal.z,-holeFrame.normal.y);
+    tangSlope=tongueDirection.dot(holeTangent)/tongueDirection.dot(holeFrame.normal);
+    band(STRAP_START,Math.PI+0.62,true);
+    band(hingeAngle,Math.PI*2-STRAP_START);
     const metal=(shape,depth)=>new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSize:0.18,bevelThickness:0.18,bevelSegments:3,curveSegments:12});
     // Solid floor at z=1.28; the upper 0.15 mm is cut through with lettering.
-    const bridgeOutline=()=>roundedRect(-12.2,-6.8,24.4,6.1,0.45);
+    const bridgeOutline=()=>{
+        const s=new THREE.Shape();s.moveTo(-11.45,-6.8);s.lineTo(11.45,-6.8);
+        s.quadraticCurveTo(11.9,-6.8,11.9,-6.35);s.lineTo(11.9,-1.15);
+        s.quadraticCurveTo(11.9,-0.7,11.45,-0.7);s.lineTo(1.65,-0.7);
+        s.lineTo(1.65,-1.4);s.quadraticCurveTo(1.65,-1.8,1.25,-1.8);
+        s.lineTo(-1.25,-1.8);s.quadraticCurveTo(-1.65,-1.8,-1.65,-1.4);
+        s.lineTo(-1.65,-0.7);s.lineTo(-11.45,-0.7);
+        s.quadraticCurveTo(-11.9,-0.7,-11.9,-1.15);s.lineTo(-11.9,-6.35);
+        s.quadraticCurveTo(-11.9,-6.8,-11.45,-6.8);s.closePath();return s;
+    };
+    // Keep the engraved face planar, enclosed by the widened side shoulders.
     add(metal(bridgeOutline(),1.10),m.titanium,buckle);
     const label=document.createElement('canvas');label.width=1024;label.height=256;
     const ctx=label.getContext('2d');ctx.font='52px Arial';ctx.textAlign='center';
@@ -126,21 +196,34 @@ export function buildClosedStrap(m) {
     add(cap(bridgeTop),m.titanium,buckle);
     for(const cut of cuts)for(const counter of cut.holes)
         add(cap(new THREE.Shape(located(counter))),m.titanium,buckle);
-    const tangGeometry=metal(roundedRect(-1.25,-1.15,2.5,6.65,0.3),0.55);
-    const tangPositions=tangGeometry.attributes.position;
-    for(let i=0;i<tangPositions.count;i++) {
-        const y=tangPositions.getY(i),height=THREE.MathUtils.lerp(0.35,-3.1,THREE.MathUtils.smoothstep(y,-0.65,1.1));
-        tangPositions.setZ(i,tangPositions.getZ(i)+height);
+    const holeLocal=buckle.worldToLocal(holeTop.clone());
+    const straightDirection=holeLocal.clone().sub(hingeLocal);
+    const tip=hingeLocal.clone().addScaledVector(straightDirection,(-1.4-hingeY)/straightDirection.y);
+    const path=[hingeLocal.clone(),tip];
+    const side=new THREE.Shape(),edges=[[],[]];
+    for(let i=0;i<path.length;i++){
+        const delta=path[Math.min(i+1,path.length-1)].clone().sub(path[Math.max(0,i-1)]).normalize();
+        const n=new THREE.Vector2(-delta.z,delta.y).multiplyScalar(0.20);
+        edges[0].push(new THREE.Vector2(path[i].y+n.x,path[i].z+n.y));
+        edges[1].push(new THREE.Vector2(path[i].y-n.x,path[i].z-n.y));
     }
-    tangGeometry.computeVertexNormals();add(tangGeometry,m.titanium,buckle);
+    [...edges[0],...edges[1].reverse()].forEach((p,i)=>i?side.lineTo(p.x,p.y):side.moveTo(p.x,p.y));side.closePath();
+    const tangGeometry=new THREE.ExtrudeGeometry(side,{depth:2.1,bevelEnabled:true,bevelSize:0.06,bevelThickness:0.06,bevelSegments:2});
+    const tangTransform=new THREE.Matrix4().makeBasis(new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1),new THREE.Vector3(1,0,0));
+    tangTransform.setPosition(-1.05,0,0);tangGeometry.applyMatrix4(tangTransform);
+    add(tangGeometry,m.titanium,buckle).name='buckle-tang';
+    group.userData.tangHoleCenter=holeTop.toArray();
+    group.userData.tangDirection=tongueDirection.toArray();
     for(const sign of [-1,1]) {
-        const cheek=new THREE.Shape();cheek.moveTo(-6.5,0);cheek.lineTo(5.5,-4);cheek.quadraticCurveTo(7,-4.05,7,-2.8);
-        cheek.lineTo(6.7,-2.25);cheek.lineTo(-6.5,1.1);cheek.closePath();
+        const cheek=new THREE.Shape();cheek.moveTo(-6.98,1.43);
+        cheek.lineTo(-6.3,1.6);cheek.lineTo(-0.7,1.6);cheek.lineTo(5.7,-2.4);
+        cheek.quadraticCurveTo(6.55,-2.55,6.55,-3.15);cheek.quadraticCurveTo(6.5,-3.85,5.4,-3.85);
+        cheek.lineTo(-6.98,-0.25);cheek.closePath();
         const railGeometry=metal(cheek,0.85),rp=railGeometry.attributes.position;
         for(let i=0;i<rp.count;i++)rp.setXYZ(i,rp.getZ(i),rp.getX(i),rp.getY(i));
         railGeometry.computeVertexNormals();
-        const rail=add(railGeometry,m.titanium,buckle);rail.position.set(sign*11.4-0.425,0,0);
-        const axle=add(new THREE.CylinderGeometry(0.43,0.43,0.12,16),m.titanium,buckle);axle.rotation.z=Math.PI/2;axle.position.set(sign*12,hingeY,-3.1);
+        const rail=add(railGeometry,m.titanium,buckle);rail.position.set(sign*11.5-0.425,0,0);
+        const axle=add(new THREE.CylinderGeometry(0.28,0.28,0.12,24),m.dark,buckle);axle.rotation.z=Math.PI/2;axle.position.set(sign*12.1,hingeY,-3.1);
     }
     const axle=add(new THREE.CylinderGeometry(0.45,0.45,22.8,24),m.titanium,buckle);axle.rotation.z=Math.PI/2;axle.position.set(0,hingeY,-3.1);
     const fold=add(new THREE.CylinderGeometry(1.25,1.25,20.2,32),m.leather,buckle);fold.rotation.z=Math.PI/2;fold.position.set(0,hingeY,-3.1);
@@ -150,9 +233,11 @@ export function buildClosedStrap(m) {
     }
     group.userData.buckleAttachment='lower';
     for(const angle of [Math.PI+0.22,Math.PI+0.47]) {
-        const outer=roundedRect(-11.5,-1.7,23,6.3,1.1),inner=roundedRect(-10.5,-0.7,21,4.3,0.65);
+        const innerHalf=halfWidth(angle)+0.5;
+        const outer=roundedRect(-innerHalf-0.8,-2.2,2*innerHalf+1.6,6.8,1.25);
+        const inner=roundedRect(-innerHalf,-1.4,2*innerHalf,5.2,0.65);
         outer.holes.push(new THREE.Path(inner.getPoints(12)));
-        const keeper=add(new THREE.ExtrudeGeometry(outer,{depth:3.3,bevelEnabled:true,bevelSize:0.18,bevelThickness:0.18,bevelSegments:2}),m.leather);
+        const keeper=add(new THREE.ExtrudeGeometry(outer,{depth:3.3,bevelEnabled:true,bevelSize:0.25,bevelThickness:0.25,bevelSegments:4}),m.leather);
         const keeperUV=keeper.geometry.attributes.uv;
         for(let i=0;i<keeperUV.count;i++)keeperUV.setXY(i,keeperUV.getX(i)/24,keeperUV.getY(i)/24);
         keeper.geometry.rotateX(Math.PI/2);keeper.geometry.translate(0,1.65,0);place(keeper,angle);

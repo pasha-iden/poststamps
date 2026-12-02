@@ -2,6 +2,7 @@ import * as THREE from './three.module.js';
 import { createLeatherMaterial } from './leather-material.js';
 import { titaniumMaterial } from './titanium-material.js';
 import { CaseNoiseMaterial } from './case-noise-material.js';
+import { MetalMaterial } from './metal-material.js';
 
 // Set to false to restore the previous two-finish procedural shader exactly.
 const USE_LEGACY_METAL_GRAIN = true;
@@ -35,13 +36,13 @@ export function createMaterials() {
     dialGrain.repeat.set(0.0546875,0.0546875);
     const metalMaterial=(parameters,finish)=>USE_LEGACY_METAL_GRAIN
         ? (finish==='dial'
-            ? new THREE.MeshStandardMaterial({...parameters,bumpMap:dialGrain,bumpScale:0.18})
+            ? new MetalMaterial({...parameters,bumpMap:dialGrain,bumpScale:0.18})
             : new CaseNoiseMaterial(parameters))
         : titaniumMaterial(parameters,finish);
     return {
         titanium: metalMaterial({color:0xababaa,metalness:1,roughness:0.72},'case'),
         polished: metalMaterial({color:0xb7b7b5,metalness:1,roughness:0.62},'case'),
-        rim: new THREE.MeshStandardMaterial({color:0xb7b7b5,metalness:1,roughness:0.26}),
+        rim: new MetalMaterial({color:0xb7b7b5,metalness:1,roughness:0.26}),
         face: metalMaterial({color:0x92908c,metalness:1,roughness:0.50},'dial'),
         hands: metalMaterial({color:0x989692,metalness:1,roughness:0.49},'dial'),
         seconds: metalMaterial({color:0x282827,metalness:0.7,roughness:0.8},'dial'),
