@@ -42,6 +42,7 @@ export function buildClosedStrap(m) {
     let tangSlope=0;
     function band(start,end,tail=false) {
         const length=(end-start)*RY,s=new THREE.Shape(),steps=160;
+        const foldCut=0.6,joinY=tail?foldCut:length-foldCut;
         const widthAt=y=>{
             const u=tail?THREE.MathUtils.clamp((y-(length-20))/20,0,1):0;
             // Earlier taper and a narrower rounded nose; no sharp vertex or flat end.
@@ -83,6 +84,12 @@ export function buildClosedStrap(m) {
             return out;
         }
         function triangle(a,b,c,material) {
+            // Remove the closed extruded end, including its bevel. The leather
+            // return below shares this open boundary instead of overlapping it.
+            const trimmed=clip([a,b,c],joinY,tail);
+            for(let j=1;j<trimmed.length-1;j++)stripTriangle(trimmed[0],trimmed[j],trimmed[j+1],material);
+        }
+        function stripTriangle(a,b,c,material) {
             // Shared horizontal cuts prevent cracks when the perforated band is bent.
             const lo=Math.floor(Math.min(a.y,b.y,c.y)),hi=Math.floor(Math.max(a.y,b.y,c.y));
             for(let row=lo;row<=hi;row++) {
@@ -114,28 +121,41 @@ export function buildClosedStrap(m) {
             add(bent,[m.leather,m.lining,m.leatherEdge][material]);
         }
         g.dispose();
-        const anchor=tail?start:end;
-        // A flattened leather return, tangent to the strap, instead of a separate roller.
-        const section=new THREE.Shape();section.moveTo(0,0.95);
-        section.bezierCurveTo(-1.9,0.95,-1.9,-1.45,0,-1.45);
-        section.lineTo(3,-1.45);section.lineTo(3,-0.95);section.lineTo(0,-0.85);
-        section.bezierCurveTo(-1.05,-0.85,-1.05,0.35,0,0.35);section.closePath();
-        const foldGeometry=new THREE.ExtrudeGeometry(section,{depth:23.5,bevelEnabled:false,curveSegments:24});
+        const anchor=start+joinY/RY;
         const {center,normal}=strapFrame(anchor),direction=tail?1:-1;
         const tangent=new THREE.Vector3(0,normal.z,-normal.y).multiplyScalar(direction);
-        const fp=foldGeometry.attributes.position,fu=foldGeometry.attributes.uv;
-        for(let i=0;i<fp.count;i++){
-            const s=fp.getX(i),h=fp.getY(i),x=fp.getZ(i)-11.75;
-            fu.setXY(i,(x+12)/24,((anchor-start)*RY+direction*s)/24);
+        // A single open return skin, joined to both faces of the trimmed band.
+        // Its rounded cross-width edges match the band's 0.13 mm bevel.
+        const width=widthAt(joinY),xs=[-width-0.13,-width,0,width,width+0.13];
+        const rows=[],p=[],n=[],tex=[];let arc=0,previous=null;
+        for(let i=0;i<=64;i++){
+            const theta=i*Math.PI/64,s=-1.6*Math.sin(theta),h=1.08*Math.cos(theta);
+            if(previous)arc+=Math.hypot(s-previous[0],h-previous[1]);previous=[s,h];
+            rows.push(xs.map((x,j)=>{
+                const edge=j===0||j===4,hh=(edge?0.95:1.08)*Math.cos(theta);
+                const position=center.clone().addScaledVector(tangent,s).addScaledVector(normal,hh);position.x=x;
+                const norm=tangent.clone().multiplyScalar(-Math.sin(theta)/1.6).addScaledVector(normal,Math.cos(theta)/(edge?0.95:1.08)).normalize();
+                return {position,norm,uv:[(x+12)/24,(joinY-direction*arc)/24]};
+            }));
         }
-        const transform=new THREE.Matrix4().makeBasis(tangent,normal,new THREE.Vector3(1,0,0));
-        transform.setPosition(center.clone().add(new THREE.Vector3(-11.75,0,0)));
-        foldGeometry.applyMatrix4(transform);
-        if(direction<0)for(const attribute of Object.values(foldGeometry.attributes))
-            for(let i=0;i<attribute.count;i+=3)for(let k=0;k<attribute.itemSize;k++){
-                const a=(i+1)*attribute.itemSize+k,b=(i+2)*attribute.itemSize+k;
-                const value=attribute.array[a];attribute.array[a]=attribute.array[b];attribute.array[b]=value;
-            }
+        const emitFold=(a,b,c,sideNormal=null)=>{
+            const expected=sideNormal||a.norm.clone().add(b.norm).add(c.norm);
+            if(b.position.clone().sub(a.position).cross(c.position.clone().sub(a.position)).dot(expected)<0)[b,c]=[c,b];
+            for(const v of [a,b,c]){p.push(...v.position);n.push(...(sideNormal||v.norm));tex.push(...v.uv);}
+        };
+        for(let i=0;i<64;i++)for(let j=0;j<4;j++){
+            emitFold(rows[i][j],rows[i+1][j],rows[i+1][j+1]);
+            emitFold(rows[i][j],rows[i+1][j+1],rows[i][j+1]);
+        }
+        // Only the two exposed side edges are capped; no internal end cap.
+        for(const j of [0,4]){
+            const sideNormal=new THREE.Vector3(j===0?-1:1,0,0);
+            for(let i=1;i<64;i++)emitFold(rows[0][j],rows[i][j],rows[i+1][j],sideNormal);
+        }
+        const foldGeometry=new THREE.BufferGeometry();
+        foldGeometry.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+        foldGeometry.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));
+        foldGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(tex,2));
         add(foldGeometry,m.leather);
     }
     const buckleAngle=Math.PI-0.15,hingeY=5.3,hingeAngle=buckleAngle+hingeY/RY;
