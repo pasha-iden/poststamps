@@ -184,8 +184,17 @@ export function buildClosedStrap(m) {
         s.quadraticCurveTo(-11.9,-0.7,-11.9,-1.15);s.lineTo(-11.9,-6.35);
         s.quadraticCurveTo(-11.9,-6.8,-11.45,-6.8);s.closePath();return s;
     };
-    // Keep the engraved face planar, enclosed by the widened side shoulders.
-    add(metal(bridgeOutline(),1.10),m.titanium,buckle);
+    // Both parts share the same finished envelope, including bevels.
+    const bridgeHalfWidth=y=>{
+        const corner=0.45,dy=y< -6.35?Math.max(0,-6.35-y):y> -1.15?Math.max(0,y+1.15):0;
+        return 11.45+Math.sqrt(Math.max(0,corner*corner-Math.min(corner,dy)**2));
+    };
+    const bridgeBase=metal(bridgeOutline(),1.10),bp=bridgeBase.attributes.position;
+    for(let i=0;i<bp.count;i++){
+        const y=THREE.MathUtils.clamp(bp.getY(i),-6.8,-0.7),w=bridgeHalfWidth(y);
+        bp.setXYZ(i,THREE.MathUtils.clamp(bp.getX(i),-w,w),y,bp.getZ(i));
+    }
+    bridgeBase.computeVertexNormals();add(bridgeBase,m.titanium,buckle);
     const label=document.createElement('canvas');label.width=1024;label.height=256;
     const ctx=label.getContext('2d');ctx.font='52px Arial';ctx.textAlign='center';
     ctx.fillText('KIRILL CHERNETSKIY',512,148);
@@ -199,31 +208,40 @@ export function buildClosedStrap(m) {
     const holeLocal=buckle.worldToLocal(holeTop.clone());
     const straightDirection=holeLocal.clone().sub(hingeLocal);
     const tip=hingeLocal.clone().addScaledVector(straightDirection,(-1.4-hingeY)/straightDirection.y);
-    const path=[hingeLocal.clone(),tip];
-    const side=new THREE.Shape(),edges=[[],[]];
-    for(let i=0;i<path.length;i++){
-        const delta=path[Math.min(i+1,path.length-1)].clone().sub(path[Math.max(0,i-1)]).normalize();
-        const n=new THREE.Vector2(-delta.z,delta.y).multiplyScalar(0.20);
-        edges[0].push(new THREE.Vector2(path[i].y+n.x,path[i].z+n.y));
-        edges[1].push(new THREE.Vector2(path[i].y-n.x,path[i].z-n.y));
-    }
-    [...edges[0],...edges[1].reverse()].forEach((p,i)=>i?side.lineTo(p.x,p.y):side.moveTo(p.x,p.y));side.closePath();
-    const tangGeometry=new THREE.ExtrudeGeometry(side,{depth:2.1,bevelEnabled:true,bevelSize:0.06,bevelThickness:0.06,bevelSegments:2});
-    const tangTransform=new THREE.Matrix4().makeBasis(new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1),new THREE.Vector3(1,0,0));
-    tangTransform.setPosition(-1.05,0,0);tangGeometry.applyMatrix4(tangTransform);
+    // Narrow shank, with a curved taper confined to the nose (not a triangular blade).
+    const tangLength=tip.distanceTo(hingeLocal),blade=new THREE.Shape();
+    blade.moveTo(-0.55,0);blade.lineTo(0.55,0);
+    blade.bezierCurveTo(0.55,tangLength*0.35,0.53,tangLength*0.65,0.47,tangLength*0.80);
+    blade.bezierCurveTo(0.43,tangLength*0.90,0.27,tangLength-0.18,0.16,tangLength-0.05);
+    blade.quadraticCurveTo(0,tangLength+0.07,-0.16,tangLength-0.05);
+    blade.bezierCurveTo(-0.27,tangLength-0.18,-0.43,tangLength*0.90,-0.47,tangLength*0.80);
+    blade.bezierCurveTo(-0.53,tangLength*0.65,-0.55,tangLength*0.35,-0.55,0);blade.closePath();
+    const tangGeometry=new THREE.ExtrudeGeometry(blade,{depth:0.32,bevelEnabled:true,bevelSize:0.035,bevelThickness:0.06,bevelSegments:4,curveSegments:24});
+    const tangAxis=tip.clone().sub(hingeLocal).normalize();
+    const tangNormal=new THREE.Vector3(0,-tangAxis.z,tangAxis.y);
+    const tangTransform=new THREE.Matrix4().makeBasis(new THREE.Vector3(1,0,0),tangAxis,tangNormal);
+    tangTransform.setPosition(hingeLocal.clone().addScaledVector(tangNormal,-0.16));tangGeometry.applyMatrix4(tangTransform);
     add(tangGeometry,m.titanium,buckle).name='buckle-tang';
     group.userData.tangHoleCenter=holeTop.toArray();
     group.userData.tangDirection=tongueDirection.toArray();
     for(const sign of [-1,1]) {
-        const cheek=new THREE.Shape();cheek.moveTo(-6.98,1.43);
-        cheek.lineTo(-6.3,1.6);cheek.lineTo(-0.7,1.6);cheek.lineTo(5.7,-2.4);
+        const cheek=new THREE.Shape();cheek.moveTo(-6.62,1.08);
+        cheek.lineTo(-6.05,1.25);cheek.lineTo(-0.7,1.25);cheek.lineTo(5.7,-2.4);
         cheek.quadraticCurveTo(6.55,-2.55,6.55,-3.15);cheek.quadraticCurveTo(6.5,-3.85,5.4,-3.85);
-        cheek.lineTo(-6.98,-0.25);cheek.closePath();
+        cheek.lineTo(-6.62,-0.25);cheek.closePath();
         const railGeometry=metal(cheek,0.85),rp=railGeometry.attributes.position;
-        for(let i=0;i<rp.count;i++)rp.setXYZ(i,rp.getZ(i),rp.getX(i),rp.getY(i));
+        for(let i=0;i<rp.count;i++){
+            const y=Math.max(-6.8,rp.getX(i));
+            const x=rp.getZ(i)+sign*11.295-0.425;
+            const width=y<=-0.7?bridgeHalfWidth(y):11.9;
+            // No upper bevel beneath the cap: it previously recessed the side
+            // by 0.18 mm, making the cap look wider despite matching bounds.
+            const z=y<=-0.7&&rp.getY(i)>1.0?1.425:Math.min(1.425,rp.getY(i));
+            rp.setXYZ(i,THREE.MathUtils.clamp(x,-width,width),y,z);
+        }
         railGeometry.computeVertexNormals();
-        const rail=add(railGeometry,m.titanium,buckle);rail.position.set(sign*11.5-0.425,0,0);
-        const axle=add(new THREE.CylinderGeometry(0.28,0.28,0.12,24),m.dark,buckle);axle.rotation.z=Math.PI/2;axle.position.set(sign*12.1,hingeY,-3.1);
+        add(railGeometry,m.titanium,buckle);
+        const axle=add(new THREE.CylinderGeometry(0.28,0.28,0.12,24),m.dark,buckle);axle.rotation.z=Math.PI/2;axle.position.set(sign*11.895,hingeY,-3.1);
     }
     const axle=add(new THREE.CylinderGeometry(0.45,0.45,22.8,24),m.titanium,buckle);axle.rotation.z=Math.PI/2;axle.position.set(0,hingeY,-3.1);
     const fold=add(new THREE.CylinderGeometry(1.25,1.25,20.2,32),m.leather,buckle);fold.rotation.z=Math.PI/2;fold.position.set(0,hingeY,-3.1);
