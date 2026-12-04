@@ -1,0 +1,42 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.connectOverCDP('http://127.0.0.1:9223');
+ const context=await browser.newContext({viewport:{width:1000,height:700},reducedMotion:'reduce'});
+ try{
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+  await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
+  await page.waitForSelector('#watch-model[data-ready=true]');
+  assert.equal(await page.locator('#hero .hero-photo').count(),0);
+  await page.waitForSelector('.watch-presentation[data-transitioning=false]');
+  const wheel=dy=>page.evaluate(deltaY=>window.dispatchEvent(new WheelEvent('wheel',{deltaY,cancelable:true})),dy);
+  await wheel(100);
+  await page.waitForSelector('.watch-presentation[data-transitioning=true]');
+  await page.waitForFunction(()=>document.querySelector('#watch-model').dataset.illumination==='0.0000');
+  assert.equal(await page.locator('#watch-model').evaluate(e=>getComputedStyle(e).opacity),'1');
+  assert.equal(await page.evaluate(()=>scrollY),0);
+  await page.waitForSelector('.watch-presentation[data-transitioning=false][data-view="1"]');
+  await page.waitForSelector('#watch-model[data-interactive=true]');
+  await page.screenshot({path:require('node:path').join(require('node:os').tmpdir(),'watch-preview','presentation-viewer.png')});
+  await page.waitForTimeout(350);
+  assert.equal(await wheel(100),true,'next down gesture is not prevented');
+  await page.evaluate(()=>scrollTo({top:300,behavior:'instant'}));
+  assert(await page.evaluate(()=>scrollY>0));
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+  await page.waitForTimeout(250);
+  await wheel(-100);
+  await page.waitForSelector('.watch-presentation[data-transitioning=true]');
+  await page.waitForSelector('.watch-presentation[data-transitioning=false][data-view="0"]');
+  assert.equal(await page.evaluate(()=>scrollY),0);
+  assert.equal(await page.locator('#watch-model').getAttribute('data-interactive'),'false');
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('.hero-copy a').click();
+  await page.waitForSelector('.watch-presentation[data-transitioning=false][data-view="1"]');
+  await page.screenshot({path:require('node:path').join(require('node:os').tmpdir(),'watch-preview','presentation-mobile.png')});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.deepEqual(errors,[]);
+  console.log('PASS: blackout, forward/reverse, native scroll, mobile layout, no browser errors');
+ }finally{await context.close();await browser.close()}
+})().catch(e=>{console.error(e);process.exit(1)});
