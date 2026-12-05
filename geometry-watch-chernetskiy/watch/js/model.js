@@ -140,7 +140,18 @@ export function buildWatch(m, { illustration = false } = {}) {
     hand(10,1.55,Math.PI/3,1.72,1.5,5.5);hand(14.1,1.2,-Math.PI/3,2.05,1.3,10.3);
     const secondsHand=new THREE.Group();secondsHand.position.z=2.47;watch.add(secondsHand);
     add(extrude(polygon([[-0.27,-4],[0.27,-4],[0,15.2]]),0.06,0.005),m.seconds,0,0,0,secondsHand);
-    cylinder(0.65,0.4,m.dark,2.53,48);cylinder(0.24,0.12,m.polished,2.77,32);
+    cylinder(0.65,0.4,m.seconds,2.53,64);
+    // Closed metal cap with a shallow spherical dish, not a hole or decal.
+    // Use exactly the second hand's material for the entire spindle head.
+    const capProfile=[[0,2.71],[.24,2.71],[.24,2.81],[.23,2.825],[.21,2.83],[.16,2.83]];
+    const bowlRadius=.16,bowlDepth=.055;
+    const sphereRadius=(bowlRadius*bowlRadius+bowlDepth*bowlDepth)/(2*bowlDepth);
+    const sphereEdge=Math.sqrt(sphereRadius*sphereRadius-bowlRadius*bowlRadius);
+    for(let i=1;i<=20;i++){
+        const r=bowlRadius*(1-i/20);
+        capProfile.push([r,2.83-(Math.sqrt(sphereRadius*sphereRadius-r*r)-sphereEdge)]);
+    }
+    profile(capProfile,m.seconds);
     // Raised hexagonal badge: 10% taller, lowered by 90% of a triangle's height.
     const logoY=13.8-0.9*2.5*Math.sqrt(3)/2+0.2;
     const logoScale=1.05;

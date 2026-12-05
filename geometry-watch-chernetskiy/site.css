@@ -15,7 +15,7 @@
 .model-section{background:#000;color:#e8e7e2;--ink:#e8e7e2;--muted:#a6a8a0;--rule:#333630;--accent:#b9bbae}
 .model-section .watch-view{background:transparent}
 .model-section .watch-view:before{display:none}
-.model-section .view-label{background:transparent;color:#92958a}
+.model-section .view-label{background:transparent;color:#92958a;left:0;right:0;text-align:center}
 .model-section #watch-status{color:#a6a8a0}
 /* One live canvas travels from the macro hero into the product viewer. */
 .hero-banner[data-watch-hero]{display:flex;justify-content:center;text-align:center;min-height:calc(100svh - 92px);height:calc(100svh - 92px);padding:40px var(--pad) 90px;isolation:auto}
@@ -100,7 +100,6 @@ body,main{background:#080808}
 .engineering-labels>div{line-height:1.5;text-align:left;border-bottom:1px solid #303030;padding-bottom:18px}
 .engineering-labels dt{font-size:12px;color:#aaa;margin-bottom:8px}
 .engineering-labels dd{margin:0;color:#eee;font-size:16px}
-.engineering-labels .engineering-dial{grid-column:1/-1}
 .engineering-note{display:block;color:#aaa;font-size:12px;margin-top:8px}
 @media(max-width:760px){
  .section.specs-section{padding-top:48px;padding-bottom:48px}
@@ -115,7 +114,9 @@ body,main{background:#080808}
 @media(forced-colors:active){form .consent input{appearance:auto}form .consent input::before{display:none}}
 @media(max-width:650px){
  .workshop-section .workshop-layout{grid-template-columns:1fr;gap:0}
- .workshop-layout .author-photo{min-height:0;aspect-ratio:1.15}
+ /* Explicit height also works in iOS Safari where an absolutely positioned
+    lazy image cannot give an aspect-ratio-only grid item intrinsic height. */
+ .workshop-layout .author-photo{min-height:0;height:86.956522vw;aspect-ratio:auto}
  .workshop-layout .workshop-story{padding:32px var(--pad) 48px}
  .footer{grid-template-columns:1fr;gap:14px}
  .footer .footer-copyright,.footer .footer-origin,.footer .footer-credit{justify-self:center;text-align:center;order:0}
