@@ -78,7 +78,7 @@ try {
     const heroRotation=new THREE.Quaternion(-0.1267443071103802,-0.26376054168933033,-0.14565324344892866,0.945066870615867);
     const heroFocus=new THREE.Vector3(0,0,29).applyQuaternion(heroRotation);
     let interactive=true,progress=1,layoutDirty=true;
-    let heroVisible=false,viewerVisible=true,viewerZoom=1;
+    let heroVisible=false,viewerVisible=true,viewerZoom=1,viewerNeedsRender=true;
     let bufferWidth=0,bufferHeight=0,fitDistance=210;
     let presentation = null;
     // Export the settled target, not the slightly lagging animated rotation.
@@ -124,11 +124,13 @@ try {
         canvas.style.width=width+'px';canvas.style.height=height+'px';
         canvas.style.opacity='1';
         heroVisible=from.bottom>0&&from.top<innerHeight;
-        viewerVisible=to.bottom>0&&to.top<innerHeight;
+        const viewerBounds=canvas.getBoundingClientRect();
+        viewerVisible=viewerBounds.bottom>0&&viewerBounds.top<innerHeight;
         visible=heroVisible||viewerVisible;
         const w=Math.max(1,Math.round(width)),h=Math.max(1,Math.round(height));
         if(w!==bufferWidth||h!==bufferHeight){
             renderer.setSize(w,h,false);bufferWidth=w;bufferHeight=h;
+            viewerNeedsRender=true;
             camera.aspect=w/h;camera.updateProjectionMatrix();
         }
         const finalAspect=to.width/targetHeight;
@@ -176,7 +178,10 @@ try {
             const rotation=watch.quaternion.clone();
             watch.quaternion.copy(heroRotation);
             heroCamera.position.set(0,0,fitDistance);
-            heroCamera.zoom=(fitDistance-heroFocus.z)/57;
+            // Fit the macro to the narrow screen instead of cropping most of
+            // the dial. Keep camera position / reflection direction unchanged.
+            const mobileFraming=hero.clientWidth<=650?(1+Math.min(1,heroCamera.aspect/1.1))/2:1;
+            heroCamera.zoom=(fitDistance-heroFocus.z)/57*mobileFraming;
             heroCamera.updateProjectionMatrix();
             const distance=fitDistance-heroFocus.z;
             heroCamera.projectionMatrix.elements[8]=heroCamera.projectionMatrix.elements[0]*heroFocus.x/distance;
@@ -196,9 +201,18 @@ try {
         scene.environment=studio.texture;
         heroDepthFade.value=0;
         canvas.dataset.illumination='1.0000';
-        if(heroProcessing){if(viewerVisible)heroProcessing.render(scene,camera,0,1,1);}
-        else renderer.render(scene, camera);
-        canvas.dataset.ready = 'true';
+        // Warm the viewer's own GPU resources before the user scrolls to it.
+        // Afterwards, keep offscreen rendering suspended as before.
+        if(heroProcessing){
+            if(viewerVisible||viewerNeedsRender){
+                heroProcessing.render(scene,camera,0,1,1);
+                viewerNeedsRender=false;
+                canvas.dataset.ready='true';
+            }
+        }else{
+            renderer.render(scene,camera);
+            canvas.dataset.ready='true';
+        }
         if(hero)document.body.classList.add('watch-transition-ready');
         if (visible && !document.hidden && (!motion.matches || dragging || (interactive&&watch.quaternion.angleTo(targetRotation)>0.001))) frame = requestAnimationFrame(draw);
     }

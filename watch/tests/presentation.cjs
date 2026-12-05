@@ -10,6 +10,7 @@ const path=require('node:path'),os=require('node:os');
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#watch-hero-model')?.dataset.illumination==='1.0000');
+  assert.equal(await page.locator('#watch-model').getAttribute('data-ready'),'true','viewer warmed before scrolling');
   assert.equal(await page.locator('.watch-presentation').count(),0);
   assert.equal(await page.locator('#hero .hero-photo').count(),0);
   assert(await page.evaluate(()=>document.querySelector('#geometry').getBoundingClientRect().top>=document.querySelector('#hero').getBoundingClientRect().bottom));
@@ -26,6 +27,9 @@ const path=require('node:path'),os=require('node:os');
   await page.setViewportSize({width:390,height:844});
   await page.waitForTimeout(500);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('#hero').evaluate(e=>e.scrollIntoView({behavior:'instant'}));
+  await page.waitForTimeout(500);
+  await page.screenshot({path:path.join(os.tmpdir(),'watch-preview','mobile-hero.png')});
   assert.deepEqual(errors,[]);
   console.log('PASS: separate sections, hero entrance, native scroll, rotation, mobile width, no WebGL errors');
  }finally{await context.close();await browser.close()}

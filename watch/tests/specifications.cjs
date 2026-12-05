@@ -14,9 +14,11 @@ const path=require('node:path'),os=require('node:os');
    await section.scrollIntoViewIfNeeded();
    await page.locator('.engineering-drawing').evaluate(e=>e.decode());
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   assert.equal(await section.locator('.engineering-labels>div').count(),5);
+   assert.equal(await section.locator('.engineering-labels>div').count(),9);
+   assert.equal(await section.locator('dl').count(),1,'one unified specification list');
+   assert.equal(await section.locator('.engineering-labels').evaluate(e=>getComputedStyle(e).display),width>760?'grid':'block');
    await section.screenshot({path:path.join(os.tmpdir(),'watch-preview','specs-'+width+'.png')});
   }
-  console.log('PASS: static assembly loaded, five labels, desktop/mobile without horizontal overflow');
+  console.log('PASS: static assembly loaded, nine specifications, desktop/mobile without horizontal overflow');
  }finally{await context.close();await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

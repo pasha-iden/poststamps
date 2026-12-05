@@ -31,7 +31,7 @@
     <section class="section model-section" id="geometry" aria-labelledby="geometry-title">
       <div class="model-layout">
         <div class="model-copy">
-          <h2 id="geometry-title">Геометрия,<br>которая живёт</h2>
+          <h2 id="geometry-title">Часы Геометрия</h2>
           <p class="lead">Новый ракурс — новый рисунок света.</p>
           <p>«Геометрия» раскрывается в движении. Поверните часы, чтобы рассмотреть их форму и увидеть, как меняется характер поверхности.</p>
           <p>Поверхность циферблата собрана из небольших треугольников. Подвижные детали меняют рельеф вместе с движением руки, создавая новый рисунок света.</p>
@@ -53,18 +53,17 @@
           <img class="engineering-drawing" src="./assets/drawings/geometry-assembly.png" alt="Диагональная сборка часов: стекло, стрелки и эмблема, корпус с цельным ободом, ровный слой треугольников, металлическая подложка с отверстиями под штырьки и ось стрелок, механизм и задняя крышка." width="1200" height="600" loading="lazy">
         </picture>
         <dl class="engineering-labels">
-          <div class="engineering-glass"><dt>Сапфировое стекло</dt></div>
-          <div class="engineering-dial"><dt>Подвижный циферблат</dt><dd>290 деталей · 275 подвижных</dd><dd>Зазор — 0,02 мм на сторону<br>относительно ответной детали</dd></div>
-          <div class="engineering-case"><dt>Титан ВТ-6</dt><dd>Корпус из 10 элементов<br>Титан российского производства</dd></div>
-          <div class="engineering-movement"><dt>Sellita SW200-1b</dt><dd>Швейцарский механизм</dd></div>
-          <div class="engineering-back"><dt>999 экземпляров в серии</dt></div>
+          <div><dt>Материал корпуса</dt><dd>Титан ВТ-6 российского производства</dd></div>
+          <div><dt>Механизм</dt><dd>Sellita SW200-1b, Швейцария</dd></div>
+          <div><dt>Стекло</dt><dd>Сапфировое</dd></div>
+          <div><dt>Диаметр корпуса</dt><dd>39 мм</dd></div>
+          <div><dt>Высота корпуса</dt><dd>11 мм</dd></div>
+          <div><dt>Между ушками</dt><dd>24 мм</dd></div>
+          <div><dt>Конструкция корпуса</dt><dd>10 элементов</dd></div>
+          <div><dt>Серия</dt><dd>999 экземпляров</dd></div>
+          <div class="engineering-dial"><dt>Подвижный циферблат</dt><dd>290 деталей · 275 подвижных<span class="engineering-note">Зазор — 0,02 мм на сторону относительно ответной детали</span></dd></div>
         </dl>
       </div>
-      <dl class="engineering-dimensions">
-        <div><dt>Диаметр корпуса</dt><dd>39 <span>мм</span></dd></div>
-        <div><dt>Высота корпуса</dt><dd>≈11 <span>мм</span></dd></div>
-        <div><dt>Между ушками</dt><dd>24 <span>мм</span></dd></div>
-      </dl>
     </section>
 
     <section class="section workshop-section" id="workshop" aria-labelledby="workshop-title">
@@ -116,7 +115,15 @@
     </section>
     </div>
   </main>
-  <footer class="footer"><p class="footer-copyright">© Кирилл Чернецкий <span data-copyright-year>2026</span></p><p class="footer-origin">Геометрия / Сделано в России</p><a class="footer-credit" href="https://pasha-iden.github.io/" target="_blank" rel="noopener noreferrer">Pasha Iden</a></footer>
+  <footer class="footer"><p class="footer-copyright">© Кирилл Чернецкий <span data-copyright-year>2026</span></p><p class="footer-origin">Геометрия — Сделано в России</p><a class="footer-credit" href="https://pasha-iden.github.io/" target="_blank" rel="noopener noreferrer">Pasha Iden</a></footer>
+  <script>
+    // Text entrance does not wait for the model or its module downloads.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.body.dataset.heroTextStarted = String(performance.now());
+      document.body.classList.add('hero-lit');
+      window.dispatchEvent(new Event('hero-text-started'));
+    }));
+  </script>
   <script type="module" src="./watch/js/watch.js"></script>
   <script src="./site.js" defer></script>
   <script src="./light-geometry.js" defer></script>
