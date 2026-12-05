@@ -6,6 +6,7 @@
   <title>Геометрия — Мастерская часов Кирилла Чернецкого</title>
   <meta name="description" content="Геометрия. Титановые часы с подвижным циферблатом. Мастерская Кирилла Чернецкого.">
   <link rel="stylesheet" href="./site.css">
+  <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
   <!-- Original animated banner remains intact in hero-archive.html.
@@ -20,24 +21,20 @@
   <main>
     <section class="hero-banner" id="hero" data-watch-hero aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="tiny-line"></span> Независимое часовое дело / Россия</p>
+        <p class="eyebrow"><span class="tiny-line"></span> Независимое часовое дело / Россия <span class="tiny-line tiny-line-right"></span></p>
         <h1 id="hero-title">Мастерская часов<br>Кирилла Чернецкого</h1>
         <p class="hero-subtitle">Уникальные часы ручной работы из России</p>
-        <a class="button button-light" href="#geometry">Рассмотреть Геометрию <span>↘</span></a>
-        <p class="hero-edition">Титан ВТ-6 <span>/</span> Серия 999 экземпляров</p>
+        <a class="button button-light" href="#geometry">Оформить заявку на часы Геометрия <span>↘</span></a>
       </div>
-      <div class="hero-bottom"><span>ГЕОМЕТРИЯ</span><a href="#geometry">Форма следует за движением ↓</a></div>
     </section>
 
     <section class="section model-section" id="geometry" aria-labelledby="geometry-title">
-      <div class="section-top"><span class="index">01 / Геометрия</span><span class="small-note">Форма. Материал. Движение.</span></div>
       <div class="model-layout">
         <div class="model-copy">
           <h2 id="geometry-title">Геометрия,<br>которая живёт.</h2>
-          <p class="lead">Титановый циферблат меняется вместе со светом и движением руки.</p>
-          <p>Его поверхность собрана из множества небольших треугольников. Подвижные элементы создают рельеф, в котором каждый новый ракурс открывает другой рисунок.</p>
-          <div class="model-facts"><span>39 <small>мм · диаметр</small></span><span>999 <small>экземпляров в серии</small></span></div>
-          <a class="text-link" href="#specifications">Подробнее о конструкции ↘</a>
+          <p class="lead">Новый ракурс — новый рисунок света.</p>
+          <p>«Геометрия» раскрывается в движении. Поверните часы, чтобы рассмотреть их форму и увидеть, как меняется характер поверхности.</p>
+          <p>Поверхность циферблата собрана из небольших треугольников. Подвижные детали меняют рельеф вместе с движением руки, создавая новый рисунок света.</p>
         </div>
         <div class="watch-view" data-watch-view>
           <span class="view-label">ИНТЕРАКТИВНЫЙ ПРОСМОТР / 360°</span>
@@ -48,63 +45,71 @@
     </section>
 
     <section class="section specs-section" id="specifications" aria-labelledby="specs-title">
-      <div class="section-top"><span class="index">02 / Характеристики</span><span class="small-note">Точность в деталях</span></div>
-      <div class="specs-layout">
-        <figure class="detail-photo">
-          <img src="./assets/photos/geometry-side.png" alt="Фотография корпуса Геометрии сбоку: профиль, ушки и гравировка" loading="lazy" width="692" height="730">
-          <figcaption>Титан. Профиль корпуса. Реальная фотография.</figcaption>
-        </figure>
-        <div>
-          <h2 id="specs-title">Материал<br>и механика.</h2>
-          <dl class="spec-list">
-            <div><dt>Корпус</dt><dd>Титан ВТ-6</dd></div>
-            <div><dt>Механизм</dt><dd>Sellita SW200-1b</dd></div>
-            <div><dt>Стекло</dt><dd>Сапфировое</dd></div>
-            <div><dt>Диаметр</dt><dd>39 мм</dd></div>
-            <div><dt>Высота</dt><dd>≈ 11 мм</dd></div>
-            <div><dt>Ширина между ушками</dt><dd>24 мм</dd></div>
-            <div><dt>Серия</dt><dd>999 экземпляров</dd></div>
-          </dl>
-          <p class="muted fine">Технические данные — по описанию мастерской. Иллюстрация 3D служит для знакомства с формой часов.</p>
-        </div>
+      <div class="engineering-heading">
+        <h2 id="specs-title">Материал<br>и механика.</h2>
+        <p>Геометрия<br><span>999 экземпляров в серии</span></p>
       </div>
+      <div class="engineering-plate">
+        <picture>
+          <img class="engineering-drawing" src="./assets/drawings/geometry-assembly.png" alt="Диагональная сборка часов: стекло, обод, корпус с ушками, циферблат, механизм и задняя крышка. Контуры построены по 3D-модели." width="1200" height="600" loading="lazy">
+        </picture>
+        <svg class="engineering-leaders" viewBox="0 0 1200 700" fill="none" aria-hidden="true">
+          <g stroke="#737570" stroke-width="1">
+            <path d="M244 328L125 80H20M670 193L650 125H460M905 157L980 70H1180M621 383L525 608H300M772 333L880 608H1130"/>
+          </g>
+          <g fill="#d0d2ce"><circle cx="244" cy="328" r="2.5"/><circle cx="670" cy="193" r="2.5"/><circle cx="905" cy="157" r="2.5"/><circle cx="621" cy="383" r="2.5"/><circle cx="772" cy="333" r="2.5"/></g>
+        </svg>
+        <dl class="engineering-labels">
+          <div class="engineering-glass"><dt>Сапфировое стекло</dt></div>
+          <div class="engineering-dial"><dt>Подвижный циферблат</dt><dd>290 деталей · 275 подвижных</dd><dd>Зазор — 0,02 мм на сторону<br>относительно ответной детали</dd></div>
+          <div class="engineering-case"><dt>Титан ВТ-6</dt><dd>Корпус из 10 элементов<br>Титан российского производства</dd></div>
+          <div class="engineering-movement"><dt>Sellita SW200-1b</dt><dd>Швейцарский механизм</dd><dd class="engineering-aside">Условный вид со стороны ротора</dd></div>
+          <div class="engineering-back"><dt>Задняя крышка</dt></div>
+        </dl>
+      </div>
+      <dl class="engineering-dimensions">
+        <div><dt>Диаметр корпуса</dt><dd>39 <span>мм</span></dd></div>
+        <div><dt>Высота корпуса</dt><dd>≈11 <span>мм</span></dd></div>
+        <div><dt>Между ушками</dt><dd>24 <span>мм</span></dd></div>
+      </dl>
     </section>
 
     <section class="section workshop-section" id="workshop" aria-labelledby="workshop-title">
-      <div class="section-top"><span class="index">03 / Автор и мастерская</span><span class="small-note">От ювелирного дела к часовому</span></div>
       <div class="workshop-layout">
-        <div><p class="eyebrow">Автор часов «Геометрия»</p><h2 id="workshop-title">Кирилл<br>Чернецкий.</h2></div>
+        <figure class="author-photo"><img src="./assets/photos/kirill-chernetskiy.png" alt="Кирилл Чернецкий за столом с часами" loading="lazy" decoding="async" width="1247" height="732"></figure>
         <div class="workshop-story">
+          <h2 id="workshop-title">Кирилл<br>Чернецкий.</h2>
           <p class="lead">Личная история, ставшая мастерской.</p>
           <p>До создания часов Кирилл занимался ювелирным делом. Интерес к устройству механики привёл его к работе над парящим турбийоном, а затем — к созданию собственных наручных часов.</p>
-          <p>«Геометрия» — первая модель мастерской. В её основе — исследование формы, движения и возможностей титана.</p>
-          <a class="text-link" href="https://t.me/kirillchernetskiy" target="_blank" rel="noopener noreferrer">Наблюдать за работой мастерской ↗</a>
+          <p>«Геометрия» — первая модель мастерской. В её основе — исследование формы и движения.</p>
+          <a class="text-link" href="https://t.me/kirillchernetskiy" target="_blank" rel="noopener noreferrer">В мастерскую</a>
         </div>
       </div>
-      <div class="editor-note">Место для реальной фотографии автора или мастерской. Добавим после выбора снимка — без AI-фотографий.</div>
     </section>
 
     <section class="section guarantee-section" id="guarantee" aria-labelledby="guarantee-title">
-      <div class="section-top"><span class="index">04 / Сертификат и гарантия</span><span class="small-note">Связь с мастерской</span></div>
       <div class="guarantee-layout">
-        <h2 id="guarantee-title">История<br>вашего экземпляра.</h2>
-        <div class="guarantee-items">
-          <article><span>01</span><div><h3>Подлинность</h3><p>На сайте мастерской предусмотрена проверка подлинности и гарантии часов «Геометрия».</p></div></article>
-          <article><span>02</span><div><h3>Гарантия и обслуживание</h3><p>Условия гарантии и порядок обращения будут представлены здесь отдельным документом.</p></div></article>
-          <p class="editor-note">В макете: место для настоящего сертификата и утверждённых условий. Сроки и обещания не выдумываем.</p>
+        <h2 id="guarantee-title">Сертификат<br>и гарантия</h2>
+        <div class="warranty-check">
+          <p class="lead">Введите серийный номер, чтобы проверить часы Геометрия на подлинность и гарантию.</p>
+          <form id="warranty-form">
+            <label for="warranty-serial">Серийный номер<input id="warranty-serial" name="serial" type="text" placeholder="Введите номер часов" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="100" aria-describedby="warranty-result" required></label>
+            <button class="button" type="submit">Проверить</button>
+            <p id="warranty-result" role="status" aria-live="polite" aria-atomic="true"></p>
+          </form>
         </div>
       </div>
     </section>
 
     <section class="section preorder-section" id="preorder" aria-labelledby="preorder-title">
-      <div class="section-top"><span class="index">05 / Заявка на предзаказ</span><span class="small-note">Геометрия / ограниченная серия</span></div>
       <div class="preorder-layout">
-        <div><h2 id="preorder-title">Начнём<br>с разговора.</h2><p class="lead">Узнайте о заказе вашего экземпляра.</p><p class="price">116 000 <span>₽</span></p><p class="fine muted">Цена из текущего описания мастерской.<br>Стоимость и условия подтвердим перед публикацией.</p></div>
+        <div><h2 id="preorder-title">Заявка на предзаказ часов Геометрия</h2><p class="lead">После оформления заявки вам будет выслан счёт на оплату в размере 50%. После оплаты вам будет выслан чек, в котором будет указан номер часов, по которым совершена предоплата.</p><p class="price">116 000 <span>₽</span></p></div>
         <form id="preorder-form">
-          <label for="order-name">Ваше имя<input id="order-name" name="name" autocomplete="name" placeholder="Как к вам обращаться" required></label>
-          <label for="order-contact">Телефон или email<input id="order-contact" name="contact" placeholder="+7 … или name@example.com" required></label>
+          <label for="order-name">Имя<input id="order-name" name="name" autocomplete="name" placeholder="Как к вам обращаться" required></label>
+          <label for="order-phone">Телефон<input id="order-phone" type="tel" name="phone" autocomplete="tel" placeholder="Номер телефона" required></label>
+          <label for="order-email">E-mail<input id="order-email" type="email" name="email" autocomplete="email" placeholder="name@example.com" required></label>
           <label for="order-comment">Комментарий <span class="muted">(необязательно)</span><textarea id="order-comment" name="comment" rows="2" placeholder="Что вы хотели бы узнать о часах?"></textarea></label>
-          <p class="fine muted">Черновой макет: форма пока не отправляет и не сохраняет данные. Перед запуском добавим политику обработки данных и согласие.</p>
+          <label class="consent" for="order-consent"><input id="order-consent" type="checkbox" name="consent" required><span>Согласен с обработкой персональных данных.</span></label>
           <button class="button" type="submit">Предпросмотр заявки <span>↗</span></button>
           <p id="form-status" role="status" aria-live="polite"></p>
         </form>
@@ -112,11 +117,10 @@
     </section>
 
     <section class="section contacts-section" id="contacts" aria-labelledby="contacts-title">
-      <div class="section-top"><span class="index">06 / Контакты</span><span class="small-note">Напрямую с мастерской</span></div>
-      <div class="contacts-layout"><h2 id="contacts-title">На связи.</h2><div><a href="https://t.me/kirillchernetskiy" target="_blank" rel="noopener noreferrer">Telegram <span>↗</span></a><a href="mailto:chernetskiy.watch@gmail.com">chernetskiy.watch@gmail.com <span>↗</span></a></div></div>
+      <div class="contacts-layout"><h2 id="contacts-title">Мастерская Кирилла Чернецкого</h2><div class="contact-links"><p>Telegram: <a href="https://t.me/kirillchernetskiy" target="_blank" rel="noopener noreferrer">https://t.me/kirillchernetskiy</a></p><p>E-mail: <a href="mailto:chernetskiy.watch@gmail.com">chernetskiy.watch@gmail.com</a></p></div></div>
     </section>
   </main>
-  <footer class="footer"><a class="brand" href="#hero">Кирилл Чернецкий<span>Мастерская часов</span></a><p>Геометрия / Сделано в России</p><a href="#hero">Наверх ↑</a></footer>
+  <footer class="footer"><p class="footer-copyright">© Кирилл Чернецкий <span data-copyright-year>2026</span></p><p class="footer-origin">Геометрия / Сделано в России</p><a class="footer-credit" href="https://pasha-iden.github.io/" target="_blank" rel="noopener noreferrer">Pasha Iden</a></footer>
   <script type="module" src="./watch/js/watch.js"></script>
   <script src="./site.js" defer></script>
 </body>

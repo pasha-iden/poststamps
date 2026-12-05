@@ -17,8 +17,24 @@ try {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const heroProcessing = hero ? createHeroFocus(renderer) : null;
+    let heroCanvas, heroRenderer, heroPass;
+    const heroCamera = new THREE.PerspectiveCamera(30, 1, 1, 600);
+    if (hero) {
+        heroCanvas = document.createElement('canvas');
+        heroCanvas.id = 'watch-hero-model';
+        heroCanvas.setAttribute('aria-hidden', 'true');
+        hero.append(heroCanvas);
+        heroRenderer = new THREE.WebGLRenderer({canvas:heroCanvas,alpha:true,antialias:true});
+        heroRenderer.setPixelRatio(renderer.getPixelRatio());
+        heroRenderer.toneMapping = renderer.toneMapping;
+        heroRenderer.toneMappingExposure = renderer.toneMappingExposure;
+        heroRenderer.shadowMap.enabled = true;
+        heroRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        heroPass = createHeroFocus(heroRenderer);
+    }
     const scene = new THREE.Scene();
     const studio = createStudio(renderer);
+    const heroStudio = heroRenderer ? createStudio(heroRenderer) : null;
     scene.environment = studio.texture;
     scene.environmentIntensity = 1.05;
     const { watch, tiles, secondsHand } = buildWatch(createMaterials());
@@ -57,12 +73,12 @@ try {
     const fillLight = new THREE.HemisphereLight(0xffffff, 0x242424, 0.4);
     scene.add(fillLight);
     let dragging = false, activePointer = null;
-    watch.rotation.set(0.26, -0.52, -0.13);
+    watch.rotation.set(0, 0, 0);
     const homeRotation=watch.quaternion.clone(),targetRotation=homeRotation.clone();
     const heroRotation=new THREE.Quaternion(-0.1267443071103802,-0.26376054168933033,-0.14565324344892866,0.945066870615867);
     const heroFocus=new THREE.Vector3(0,0,29).applyQuaternion(heroRotation);
-    const cameraFocus=new THREE.Vector3();
-    let interactive=!hero,progress=hero?0:1,layoutDirty=true;
+    let interactive=true,progress=1,layoutDirty=true;
+    let heroVisible=false,viewerVisible=true,viewerZoom=1;
     let bufferWidth=0,bufferHeight=0,fitDistance=210;
     let presentation = null;
     // Export the settled target, not the slightly lagging animated rotation.
@@ -90,31 +106,26 @@ try {
         poseLogTimer = setTimeout(() => { if (interactive) window.logWatchPose(); }, 250);
     }
     if(hero){
-        document.body.append(canvas);
-        canvas.classList.add('watch-travelling');
-        canvas.tabIndex=-1;
+        canvas.classList.add('watch-separate');
+        canvas.tabIndex=0;
     }
     function updateLayout(){
         if(!hero)return;
         const from=hero.getBoundingClientRect(),to=container.getBoundingClientRect();
         const targetHeight=to.height-90;
-        progress=presentation ? presentation.view : 0;
-        const nextInteractive=progress===1 && !presentation?.busy;
-        if(interactive&&!nextInteractive){
-            dragging=false;
-            if(activePointer!==null&&canvas.hasPointerCapture(activePointer))canvas.releasePointerCapture(activePointer);
-            activePointer=null;canvas.classList.remove('is-dragging');
-        }
-        interactive=nextInteractive;canvas.dataset.interactive=String(interactive);
-        canvas.dataset.progress=progress.toFixed(4);canvas.tabIndex=interactive?0:-1;
-        const width=THREE.MathUtils.lerp(from.width,to.width,progress);
-        const height=THREE.MathUtils.lerp(from.height,targetHeight,progress);
-        canvas.style.left=THREE.MathUtils.lerp(from.left,to.left,progress)+'px';
-        canvas.style.top=THREE.MathUtils.lerp(from.top,to.top+35,progress)+'px';
+        canvas.dataset.interactive='true';
+        canvas.dataset.progress='1.0000';
+        // A square buffer gives the radial light field room outside the model
+        // viewport, without squeezing it into a rounded rectangle.
+        const width=Math.max(to.width,targetHeight),height=width;
+        viewerZoom=targetHeight/height;
+        canvas.style.left=(to.width-width)/2+'px';
+        canvas.style.top=35+(targetHeight-height)/2+'px';
         canvas.style.width=width+'px';canvas.style.height=height+'px';
         canvas.style.opacity='1';
-        visible=to.bottom>0&&from.top<innerHeight;
-        canvas.style.visibility=visible?'visible':'hidden';
+        heroVisible=from.bottom>0&&from.top<innerHeight;
+        viewerVisible=to.bottom>0&&to.top<innerHeight;
+        visible=heroVisible||viewerVisible;
         const w=Math.max(1,Math.round(width)),h=Math.max(1,Math.round(height));
         if(w!==bufferWidth||h!==bufferHeight){
             renderer.setSize(w,h,false);bufferWidth=w;bufferHeight=h;
@@ -122,6 +133,12 @@ try {
         }
         const finalAspect=to.width/targetHeight;
         fitDistance=36+Math.max(47/Math.tan(Math.PI/12),36/(Math.tan(Math.PI/12)*finalAspect));
+        const hw=Math.max(1,Math.round(from.width)),hh=Math.max(1,Math.round(from.height));
+        if(heroCanvas.dataset.size!==hw+'x'+hh){
+            heroRenderer.setSize(hw,hh,false);
+            heroCanvas.dataset.size=hw+'x'+hh;
+            heroCamera.aspect=hw/hh;
+        }
         layoutDirty=false;
     }
     const lastBall=new THREE.Vector3(),turn=new THREE.Quaternion();
@@ -140,22 +157,13 @@ try {
         previousTime = time;
         if(hero){
             if(layoutDirty)updateLayout();
-            if(interactive)watch.quaternion.slerp(targetRotation,blend);
-            else watch.quaternion.slerpQuaternions(heroRotation,targetRotation,progress);
-            cameraFocus.copy(heroFocus).multiplyScalar(1-progress);
-            // Same viewpoint as the interactive scene: magnify/crop the lens,
-            // never move the camera toward the metal or sideways.
+            watch.quaternion.slerp(targetRotation,blend);
             camera.position.set(0,0,fitDistance);
             scene.fog.near=fitDistance-5;
             scene.fog.far=fitDistance+21;
-            heroDepthFade.value=1-progress;
             camera.quaternion.identity();
-            camera.zoom=THREE.MathUtils.lerp((fitDistance-heroFocus.z)/57,1,progress);
+            camera.zoom=viewerZoom;
             camera.updateProjectionMatrix();
-            const focusDistance=fitDistance-cameraFocus.z;
-            camera.projectionMatrix.elements[8]=camera.projectionMatrix.elements[0]*cameraFocus.x/focusDistance;
-            camera.projectionMatrix.elements[9]=camera.projectionMatrix.elements[5]*cameraFocus.y/focusDistance;
-            camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
         }else watch.quaternion.slerp(targetRotation,blend);
         for (const tile of tiles) {
             const pulse = motion.matches ? 0 : Math.pow(Math.max(0, Math.sin(t * tile.speed + tile.phase)), 6);
@@ -164,16 +172,33 @@ try {
         }
         // Eight discrete beats per second, 0.75 degrees each; no interpolation.
         secondsHand.rotation.z = -Math.PI * 0.92 - (motion.matches ? 0 : Math.floor(t * 8) * Math.PI / 240);
-        const illumination = presentation?.light ?? 1;
-        light.intensity = 3 * illumination;
-        fillLight.intensity = 0.4 * illumination;
-        scene.environmentIntensity = 1.05 * illumination;
-        canvas.dataset.illumination = illumination.toFixed(4);
-        if(heroProcessing)heroProcessing.render(scene,camera,1-progress,progress,illumination);
+        if(heroVisible){
+            const rotation=watch.quaternion.clone();
+            watch.quaternion.copy(heroRotation);
+            heroCamera.position.set(0,0,fitDistance);
+            heroCamera.zoom=(fitDistance-heroFocus.z)/57;
+            heroCamera.updateProjectionMatrix();
+            const distance=fitDistance-heroFocus.z;
+            heroCamera.projectionMatrix.elements[8]=heroCamera.projectionMatrix.elements[0]*heroFocus.x/distance;
+            heroCamera.projectionMatrix.elements[9]=heroCamera.projectionMatrix.elements[5]*heroFocus.y/distance;
+            heroCamera.projectionMatrixInverse.copy(heroCamera.projectionMatrix).invert();
+            const illumination=presentation?.light ?? 0;
+            scene.environment=heroStudio.texture;
+            light.intensity=3*illumination;fillLight.intensity=0.4*illumination;
+            scene.environmentIntensity=1.05*illumination;heroDepthFade.value=1;
+            heroPass.render(scene,heroCamera,1,0,illumination);
+            heroCanvas.dataset.ready='true';
+            heroCanvas.dataset.illumination=illumination.toFixed(4);
+            watch.quaternion.copy(rotation);
+            presentation?.reveal();
+        }
+        light.intensity=3;fillLight.intensity=0.4;scene.environmentIntensity=1.05;
+        scene.environment=studio.texture;
+        heroDepthFade.value=0;
+        canvas.dataset.illumination='1.0000';
+        if(heroProcessing){if(viewerVisible)heroProcessing.render(scene,camera,0,1,1);}
         else renderer.render(scene, camera);
         canvas.dataset.ready = 'true';
-        presentation?.onRendered?.(progress);
-        presentation?.reveal();
         if(hero)document.body.classList.add('watch-transition-ready');
         if (visible && !document.hidden && (!motion.matches || dragging || (interactive&&watch.quaternion.angleTo(targetRotation)>0.001))) frame = requestAnimationFrame(draw);
     }
@@ -233,6 +258,7 @@ try {
     status.textContent = 'Поверните часы';
     resize();
 } catch (error) {
+    document.body.classList.add('hero-lit');
     console.error('Watch renderer:', error);
     canvas.hidden = true;
     status.textContent = '3D-просмотр недоступен в этом браузере';

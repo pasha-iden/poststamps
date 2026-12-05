@@ -49,11 +49,9 @@ export function createHeroFocus(renderer) {
                 // A background light pool, not an emissive halo on the metal.
                 // Fit the field to BOTH canvas dimensions: no rectangular cut
                 // at the sides of a narrow viewer. No hard radial cutoff.
-                vec2 poolPoint=(vUv-vec2(0.5,0.52))/vec2(0.437,0.483);
-                vec2 edgeDistance=min(vUv,1.0-vUv);
-                float edgeFade=smoothstep(0.0,0.18,edgeDistance.x)
-                    *smoothstep(0.0,0.18,edgeDistance.y);
-                float poolFalloff=exp(-2.0*dot(poolPoint,poolPoint))*edgeFade;
+                float poolRadius=length((vUv-0.5)*size)/(0.5*min(size.x,size.y));
+                float poolFalloff=exp(-3.0*poolRadius*poolRadius)
+                    *(1.0-smoothstep(0.65,1.0,poolRadius));
                 float poolAlpha=pool;
                 vec2 shadowUv=vUv-vec2(38.0,-55.0)*pixelRatio/size;
                 float shadow=0.0;

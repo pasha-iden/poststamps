@@ -6,10 +6,12 @@ import { technicalText, scriptText } from './back-lettering.js';
 import { engravingContours } from './engraving-contours.js';
 
 // Dimensions in millimetres; exterior reconstructed from the workshop photographs.
-export function buildWatch(m) {
+export function buildWatch(m, { illustration = false } = {}) {
     const watch = new THREE.Group();
+    let drawingPart = 'case';
     const add = (geometry, material, x=0,y=0,z=0,parent=watch) => {
         const mesh = new THREE.Mesh(geometry,material);
+        mesh.userData.drawingPart = drawingPart;
         mesh.position.set(x,y,z); mesh.castShadow=true; mesh.receiveShadow=true; parent.add(mesh); return mesh;
     };
     const cylinder = (radius,depth,mat,z,segments=128) => {
@@ -70,9 +72,11 @@ export function buildWatch(m) {
             add(g,m.titanium,0,0,-2.8);
         }
     }
+    drawingPart = 'rim';
     const rim=profile([[17.55,3.6],[17.55,3.7],[17.61,3.76],[18.3,3.76],[18.4,3.64],[18.4,3.6]],m.rim);
     // The sub-millimetre lip is lit by the environment; shadow-map precision causes striping here.
     rim.castShadow=false;rim.receiveShadow=false;
+    drawingPart = 'dial';
     cylinder(17.2,0.3,m.dark,0.65);
     const layout=createDialLayout();
     // One uninterrupted dial surface. Match the wall's angular tessellation
@@ -120,7 +124,7 @@ export function buildWatch(m) {
             }
             mesh.castShadow=false;
             const tilted=Math.random()<1/3,base=tilted?(Math.random()-0.5)*0.15:0,baseY=tilted?(Math.random()-0.5)*0.09:0;
-            mesh.rotation.x=base; mesh.rotation.y=baseY;
+            mesh.rotation.x=illustration?0:base; mesh.rotation.y=illustration?0:baseY;
             if(animated.has(id)){const axis=Math.random()*Math.PI*2;tiles.push({mesh,base,baseY,phase:Math.random()*Math.PI*2,axisX:Math.cos(axis),axisY:Math.sin(axis),speed:0.45+Math.random()*0.27});}
             id++;
     }
@@ -168,7 +172,9 @@ export function buildWatch(m) {
     // Subtle cavity occlusion; retain titanium's metalness/roughness on the floor.
     const recessTitanium=m.face.clone();recessTitanium.color.multiplyScalar(0.7);
     for(const cut of [mark,column,diamond])add(badgeGeometry(new THREE.ShapeGeometry(new THREE.Shape(cut.getPoints(32)))),recessTitanium,0,logoY,logoBottom+logoHeight-recessDepth+0.001);
+    drawingPart = 'glass';
     const crystal=cylinder(17.53,0.55,m.glass,3.32);crystal.castShadow=false;crystal.receiveShadow=false;
+    drawingPart = 'case';
 
     const crownGroup=new THREE.Group();crownGroup.position.set(19.2,0,-3.2+3.7/2);crownGroup.rotation.z=-Math.PI/2;watch.add(crownGroup);
     // Shorten axially by 20%, keeping the inner contact at local y = -0.2.
@@ -196,6 +202,7 @@ export function buildWatch(m) {
         plaquePart(new THREE.ShapeGeometry(shape).translate(0,0,.19),plaqueFloor);
         for(const hole of shape.holes)plaquePart(extrude(new THREE.Shape(hole.getPoints()),.10,0).translate(0,0,.16),m.titanium);
     }
+    drawingPart = 'back';
     // Solid back plate with recessed annular bands and etched lettering.
     cylinder(18.1,0.35,m.titanium,-3.95);
     profile([[17.2,-4.12],[18.1,-4.12],[18.1,-4.38],[17.95,-4.53],[17.2,-4.53],[17.2,-4.12]],m.titanium);
@@ -244,7 +251,13 @@ export function buildWatch(m) {
     add(new THREE.TorusGeometry(.68,.09,12,48),screwMat,11,8,-4.75);
     const slot=add(new THREE.BoxGeometry(0.065,0.83,0.018),m.dark,11,8,-4.738);slot.rotation.z=-0.12;
 
+    // The static drawing exporter uses the original, unbatched components.
+    // This branch is never used by the interactive model.
+    if (illustration) return {watch,tiles,secondsHand};
     const strap=buildClosedStrap(m);
+    // Swap the complete assembly between 12 and 6 o'clock. Rotation about
+    // the dial normal preserves the lining, buckle fit and pin/hole alignment.
+    strap.rotation.z=Math.PI;
     // Bake the strap meshes with the other static parts below.
     strap.updateMatrixWorld(true);
     for(const mesh of [...strap.children].flatMap(child=>child.isMesh?[child]:[...child.children])) {
