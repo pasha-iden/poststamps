@@ -6,6 +6,15 @@
   <title>Геометрия — Мастерская часов Кирилла Чернецкого</title>
   <meta name="description" content="Геометрия. Титановые часы с подвижным циферблатом. Мастерская Кирилла Чернецкого.">
   <link rel="stylesheet" href="./site.css">
+  <!-- Start the model's critical downloads before its import chain is discovered. -->
+  <link rel="modulepreload" href="./watch/js/watch.js">
+  <link rel="modulepreload" href="./watch/js/three.module.js">
+  <link rel="modulepreload" href="./watch/js/three.core.js">
+  <link rel="modulepreload" href="./watch/js/model.js">
+  <link rel="modulepreload" href="./watch/js/materials.js">
+  <link rel="modulepreload" href="./watch/js/leather-material.js">
+  <link rel="preload" as="image" type="image/webp" href="./watch/assets/leather/normal.webp" crossorigin="anonymous">
+  <link rel="preload" as="image" type="image/webp" href="./watch/assets/leather/surface.webp" crossorigin="anonymous">
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>

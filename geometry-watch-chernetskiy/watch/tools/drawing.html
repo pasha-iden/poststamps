@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><style>body{margin:0;background:#080808}canvas{display:block}</style>
 <script type="module">
 import * as T from '../js/three.module.js';
-import {buildWatch} from '../js/model.js';
+import {buildDrawingWatch} from './drawing-model.js';
 import {createDialLayout} from '../js/dial-layout.js';
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 renderer.setSize(1200,600);renderer.setClearColor(0x080808);document.body.append(renderer.domElement);
@@ -9,7 +9,7 @@ const scene=new T.Scene(),camera=new T.OrthographicCamera(-74,74,37,-37,.1,500);
 camera.position.set(105,50,78);camera.lookAt(0,0,-7);camera.updateMatrixWorld();
 const material=new T.MeshBasicMaterial({color:0x080808,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
 const materials=new Proxy({}, {get:()=>material});
-const {watch}=buildWatch(materials,{illustration:true});watch.updateMatrixWorld(true);
+const {watch}=await buildDrawingWatch(materials);watch.updateMatrixWorld(true);
 // The upper lip belongs to the case, not to an independently removable bezel.
 // Dial foundation, facets, and hands/badge are separate illustration layers.
 const offsets={glass:46,rim:3,case:3,'hands-and-emblem':25,triangles:-15,dial:-32,back:-63};

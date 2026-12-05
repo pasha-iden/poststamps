@@ -213,7 +213,6 @@ try {
             renderer.render(scene,camera);
             canvas.dataset.ready='true';
         }
-        if(hero)document.body.classList.add('watch-transition-ready');
         if (visible && !document.hidden && (!motion.matches || dragging || (interactive&&watch.quaternion.angleTo(targetRotation)>0.001))) frame = requestAnimationFrame(draw);
     }
     function wake() { if (!frame && visible && !document.hidden) frame = requestAnimationFrame(draw); }
@@ -257,7 +256,7 @@ try {
         wake();
     });
     if(hero){
-        presentation=createPresentation(hero,canvas,()=>{layoutDirty=true;visible=true;wake();});
+        presentation=createPresentation(()=>{layoutDirty=true;visible=true;wake();});
         const observer=new ResizeObserver(resize);observer.observe(hero);observer.observe(container);observer.observe(document.body);
         window.addEventListener('scroll',()=>{layoutDirty=true;visible=true;wake();},{passive:true});
         window.addEventListener('resize',resize);

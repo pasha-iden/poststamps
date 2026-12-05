@@ -1,5 +1,5 @@
 // Only the hero has an entrance. No interception of native scrolling.
-export function createPresentation(hero, canvas, onChange) {
+export function createPresentation(onChange) {
     const state = { light: 0 };
     let started = false;
     state.reveal = () => {

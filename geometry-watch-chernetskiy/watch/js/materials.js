@@ -1,11 +1,7 @@
 import * as THREE from './three.module.js';
 import { createLeatherMaterial } from './leather-material.js';
-import { titaniumMaterial } from './titanium-material.js';
 import { CaseNoiseMaterial } from './case-noise-material.js';
 import { MetalMaterial } from './metal-material.js';
-
-// Set to false to restore the previous two-finish procedural shader exactly.
-const USE_LEGACY_METAL_GRAIN = true;
 
 export function createMaterials() {
     let seed = 421;
@@ -34,11 +30,9 @@ export function createMaterials() {
     const dialGrain=new THREE.CanvasTexture(dialCanvas);
     dialGrain.wrapS=dialGrain.wrapT=THREE.RepeatWrapping;
     dialGrain.repeat.set(0.0546875,0.0546875);
-    const metalMaterial=(parameters,finish)=>USE_LEGACY_METAL_GRAIN
-        ? (finish==='dial'
-            ? new MetalMaterial({...parameters,bumpMap:dialGrain,bumpScale:0.18})
-            : new CaseNoiseMaterial(parameters))
-        : titaniumMaterial(parameters,finish);
+    const metalMaterial=(parameters,finish)=>finish==='dial'
+        ? new MetalMaterial({...parameters,bumpMap:dialGrain,bumpScale:0.18})
+        : new CaseNoiseMaterial(parameters);
     // Reflection-only cover: no transmission buffer, refraction or image blur.
     const glass=new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:0.015,transparent:true,opacity:1,depthWrite:false,ior:1.5,clearcoat:0,envMapIntensity:0.85});
     glass.customProgramCacheKey=()=> 'sharp-reflection-glass-v1';
