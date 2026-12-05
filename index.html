@@ -31,7 +31,7 @@
     <section class="section model-section" id="geometry" aria-labelledby="geometry-title">
       <div class="model-layout">
         <div class="model-copy">
-          <h2 id="geometry-title">Геометрия,<br>которая живёт.</h2>
+          <h2 id="geometry-title">Геометрия,<br>которая живёт</h2>
           <p class="lead">Новый ракурс — новый рисунок света.</p>
           <p>«Геометрия» раскрывается в движении. Поверните часы, чтобы рассмотреть их форму и увидеть, как меняется характер поверхности.</p>
           <p>Поверхность циферблата собрана из небольших треугольников. Подвижные детали меняют рельеф вместе с движением руки, создавая новый рисунок света.</p>
@@ -46,25 +46,18 @@
 
     <section class="section specs-section" id="specifications" aria-labelledby="specs-title">
       <div class="engineering-heading">
-        <h2 id="specs-title">Материал<br>и механика.</h2>
-        <p>Геометрия<br><span>999 экземпляров в серии</span></p>
+        <h2 id="specs-title">Материал<br>и механика</h2>
       </div>
       <div class="engineering-plate">
         <picture>
-          <img class="engineering-drawing" src="./assets/drawings/geometry-assembly.png" alt="Диагональная сборка часов: стекло, обод, корпус с ушками, циферблат, механизм и задняя крышка. Контуры построены по 3D-модели." width="1200" height="600" loading="lazy">
+          <img class="engineering-drawing" src="./assets/drawings/geometry-assembly.png" alt="Диагональная сборка часов: стекло, стрелки и эмблема, корпус с цельным ободом, ровный слой треугольников, металлическая подложка с отверстиями под штырьки и ось стрелок, механизм и задняя крышка." width="1200" height="600" loading="lazy">
         </picture>
-        <svg class="engineering-leaders" viewBox="0 0 1200 700" fill="none" aria-hidden="true">
-          <g stroke="#737570" stroke-width="1">
-            <path d="M244 328L125 80H20M670 193L650 125H460M905 157L980 70H1180M621 383L525 608H300M772 333L880 608H1130"/>
-          </g>
-          <g fill="#d0d2ce"><circle cx="244" cy="328" r="2.5"/><circle cx="670" cy="193" r="2.5"/><circle cx="905" cy="157" r="2.5"/><circle cx="621" cy="383" r="2.5"/><circle cx="772" cy="333" r="2.5"/></g>
-        </svg>
         <dl class="engineering-labels">
           <div class="engineering-glass"><dt>Сапфировое стекло</dt></div>
           <div class="engineering-dial"><dt>Подвижный циферблат</dt><dd>290 деталей · 275 подвижных</dd><dd>Зазор — 0,02 мм на сторону<br>относительно ответной детали</dd></div>
           <div class="engineering-case"><dt>Титан ВТ-6</dt><dd>Корпус из 10 элементов<br>Титан российского производства</dd></div>
-          <div class="engineering-movement"><dt>Sellita SW200-1b</dt><dd>Швейцарский механизм</dd><dd class="engineering-aside">Условный вид со стороны ротора</dd></div>
-          <div class="engineering-back"><dt>Задняя крышка</dt></div>
+          <div class="engineering-movement"><dt>Sellita SW200-1b</dt><dd>Швейцарский механизм</dd></div>
+          <div class="engineering-back"><dt>999 экземпляров в серии</dt></div>
         </dl>
       </div>
       <dl class="engineering-dimensions">
@@ -78,12 +71,29 @@
       <div class="workshop-layout">
         <figure class="author-photo"><img src="./assets/photos/kirill-chernetskiy.png" alt="Кирилл Чернецкий за столом с часами" loading="lazy" decoding="async" width="1247" height="732"></figure>
         <div class="workshop-story">
-          <h2 id="workshop-title">Кирилл<br>Чернецкий.</h2>
+          <h2 id="workshop-title">Кирилл<br>Чернецкий</h2>
           <p class="lead">Личная история, ставшая мастерской.</p>
           <p>До создания часов Кирилл занимался ювелирным делом. Интерес к устройству механики привёл его к работе над парящим турбийоном, а затем — к созданию собственных наручных часов.</p>
           <p>«Геометрия» — первая модель мастерской. В её основе — исследование формы и движения.</p>
           <a class="text-link" href="https://t.me/kirillchernetskiy" target="_blank" rel="noopener noreferrer">В мастерскую</a>
         </div>
+      </div>
+    </section>
+
+    <div class="light-geometry" data-light-geometry>
+    <canvas class="light-geometry-canvas" aria-hidden="true"></canvas>
+    <section class="section preorder-section" id="preorder" aria-labelledby="preorder-title">
+      <div class="preorder-layout">
+        <div><h2 id="preorder-title">Заявка на предзаказ часов Геометрия</h2><p class="lead">После оформления заявки вам будет выслан счёт на оплату в размере 50%. После оплаты вам будет выслан чек, в котором будет указан номер часов, по которым совершена предоплата.</p><p class="price">116 000 <span>₽</span></p></div>
+        <form id="preorder-form">
+          <label for="order-name">Имя<input id="order-name" name="name" autocomplete="name" required></label>
+          <label for="order-phone">Телефон<input id="order-phone" type="tel" name="phone" autocomplete="tel" required></label>
+          <label for="order-email">E-mail<input id="order-email" type="email" name="email" autocomplete="email" required></label>
+          <label for="order-comment">Комментарий <span class="muted">(необязательно)</span><textarea id="order-comment" name="comment" rows="2"></textarea></label>
+          <label class="consent" for="order-consent"><input id="order-consent" type="checkbox" name="consent" required><span>Согласен с обработкой персональных данных.</span></label>
+          <button class="button" type="submit">Предпросмотр заявки <span>↗</span></button>
+          <p id="form-status" role="status" aria-live="polite"></p>
+        </form>
       </div>
     </section>
 
@@ -93,7 +103,7 @@
         <div class="warranty-check">
           <p class="lead">Введите серийный номер, чтобы проверить часы Геометрия на подлинность и гарантию.</p>
           <form id="warranty-form">
-            <label for="warranty-serial">Серийный номер<input id="warranty-serial" name="serial" type="text" placeholder="Введите номер часов" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="100" aria-describedby="warranty-result" required></label>
+            <label for="warranty-serial">Серийный номер<input id="warranty-serial" name="serial" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="100" aria-describedby="warranty-result" required></label>
             <button class="button" type="submit">Проверить</button>
             <p id="warranty-result" role="status" aria-live="polite" aria-atomic="true"></p>
           </form>
@@ -101,27 +111,14 @@
       </div>
     </section>
 
-    <section class="section preorder-section" id="preorder" aria-labelledby="preorder-title">
-      <div class="preorder-layout">
-        <div><h2 id="preorder-title">Заявка на предзаказ часов Геометрия</h2><p class="lead">После оформления заявки вам будет выслан счёт на оплату в размере 50%. После оплаты вам будет выслан чек, в котором будет указан номер часов, по которым совершена предоплата.</p><p class="price">116 000 <span>₽</span></p></div>
-        <form id="preorder-form">
-          <label for="order-name">Имя<input id="order-name" name="name" autocomplete="name" placeholder="Как к вам обращаться" required></label>
-          <label for="order-phone">Телефон<input id="order-phone" type="tel" name="phone" autocomplete="tel" placeholder="Номер телефона" required></label>
-          <label for="order-email">E-mail<input id="order-email" type="email" name="email" autocomplete="email" placeholder="name@example.com" required></label>
-          <label for="order-comment">Комментарий <span class="muted">(необязательно)</span><textarea id="order-comment" name="comment" rows="2" placeholder="Что вы хотели бы узнать о часах?"></textarea></label>
-          <label class="consent" for="order-consent"><input id="order-consent" type="checkbox" name="consent" required><span>Согласен с обработкой персональных данных.</span></label>
-          <button class="button" type="submit">Предпросмотр заявки <span>↗</span></button>
-          <p id="form-status" role="status" aria-live="polite"></p>
-        </form>
-      </div>
-    </section>
-
     <section class="section contacts-section" id="contacts" aria-labelledby="contacts-title">
       <div class="contacts-layout"><h2 id="contacts-title">Мастерская Кирилла Чернецкого</h2><div class="contact-links"><p>Telegram: <a href="https://t.me/kirillchernetskiy" target="_blank" rel="noopener noreferrer">https://t.me/kirillchernetskiy</a></p><p>E-mail: <a href="mailto:chernetskiy.watch@gmail.com">chernetskiy.watch@gmail.com</a></p></div></div>
     </section>
+    </div>
   </main>
   <footer class="footer"><p class="footer-copyright">© Кирилл Чернецкий <span data-copyright-year>2026</span></p><p class="footer-origin">Геометрия / Сделано в России</p><a class="footer-credit" href="https://pasha-iden.github.io/" target="_blank" rel="noopener noreferrer">Pasha Iden</a></footer>
   <script type="module" src="./watch/js/watch.js"></script>
   <script src="./site.js" defer></script>
+  <script src="./light-geometry.js" defer></script>
 </body>
 </html>

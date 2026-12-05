@@ -106,6 +106,7 @@ export function buildWatch(m, { illustration = false } = {}) {
     // A real opening, not a raised disk that would hide the tilting facets.
     add(extrude(border,0.12,0),m.face,0,0,0.918);
 
+    drawingPart = 'triangles';
     const tiles=[];
     const candidates=layout.map((cell,index)=>({cell,index})).filter(({cell})=>Math.hypot(cell.cx,cell.cy)<15.4).map(({index})=>index);
     for(let i=candidates.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
@@ -128,6 +129,7 @@ export function buildWatch(m, { illustration = false } = {}) {
             if(animated.has(id)){const axis=Math.random()*Math.PI*2;tiles.push({mesh,base,baseY,phase:Math.random()*Math.PI*2,axisX:Math.cos(axis),axisY:Math.sin(axis),speed:0.45+Math.random()*0.27});}
             id++;
     }
+    drawingPart = 'hands-and-emblem';
     // Skeletonised hands; each group rotates around the central spindle.
     function hand(length,width,angle,z,slotStart,slotEnd) {
         const shape=polygon([[-width*0.48,-2],[width*0.48,-2],[width*0.5,length-1.5],[0,length],[-width*0.5,length-1.5]]);

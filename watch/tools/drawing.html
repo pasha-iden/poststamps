@@ -2,26 +2,42 @@
 <script type="module">
 import * as T from '../js/three.module.js';
 import {buildWatch} from '../js/model.js';
+import {createDialLayout} from '../js/dial-layout.js';
 const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
 renderer.setSize(1200,600);renderer.setClearColor(0x080808);document.body.append(renderer.domElement);
-const scene=new T.Scene(),camera=new T.OrthographicCamera(-66,66,33,-33,.1,500);
+const scene=new T.Scene(),camera=new T.OrthographicCamera(-74,74,37,-37,.1,500);
 camera.position.set(105,50,78);camera.lookAt(0,0,-7);camera.updateMatrixWorld();
 const material=new T.MeshBasicMaterial({color:0x080808,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
 const materials=new Proxy({}, {get:()=>material});
 const {watch}=buildWatch(materials,{illustration:true});watch.updateMatrixWorld(true);
-const offsets={glass:46,rim:32,case:5,dial:-19,back:-51};
+// The upper lip belongs to the case, not to an independently removable bezel.
+// Dial foundation, facets, and hands/badge are separate illustration layers.
+const offsets={glass:46,rim:3,case:3,'hands-and-emblem':25,triangles:-15,dial:-32,back:-63};
 const parts=[];
 watch.traverse(mesh=>{
  if(!mesh.isMesh)return;
  const part=mesh.userData.drawingPart;
+ // Replace the display model's hidden backing/rim with a perforated plate.
+ if(part==='dial')return;
  const copy=new T.Mesh(mesh.geometry,material);
+ copy.userData.drawingPart=part;
  copy.applyMatrix4(mesh.matrixWorld);copy.position.z+=offsets[part]||0;
  // Show the outside of the back cover in the exploded illustration.
- if(part==='back'){copy.position.z=-55-(mesh.matrixWorld.elements[14]+4.4);copy.rotation.y+=Math.PI;}
+ if(part==='back'){copy.position.z=-67-(mesh.matrixWorld.elements[14]+4.4);copy.rotation.y+=Math.PI;}
  scene.add(copy);parts.push(copy);
 });
+// Illustrative pin-hole positions follow facet centres; hole diameters are
+// schematic, not manufacturing dimensions. No hexagonal opening in the plate.
+const plate=new T.Shape();plate.absarc(0,0,17.55,0,Math.PI*2,false);
+const spindle=new T.Path();spindle.absarc(0,0,.7,0,Math.PI*2,true);plate.holes.push(spindle);
+for(const {cx,cy} of createDialLayout()){
+ if(Math.hypot(cx,cy)<1)continue;
+ const hole=new T.Path();hole.absarc(cx,cy,.19,0,Math.PI*2,true);plate.holes.push(hole);
+}
+const foundation=new T.Mesh(new T.ExtrudeGeometry(plate,{depth:.38,bevelEnabled:false,curveSegments:12}),material);
+foundation.position.z=offsets.dial+.65;scene.add(foundation);parts.push(foundation);
 // Simplified SW200-1 rotor-side assembly, based on Sellita's cover/assembly views.
-const movement=new T.Group();movement.position.z=-37;scene.add(movement);
+const movement=new T.Group();movement.position.z=-49;scene.add(movement);
 function solid(shape,z,depth=.35){
  const g=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:48});
  const mesh=new T.Mesh(g,material);mesh.position.z=z;movement.add(mesh);parts.push(mesh);return mesh;
@@ -42,6 +58,20 @@ scene.updateMatrixWorld(true);
 const view=camera.getWorldDirection(new T.Vector3()).negate(),lineMaterial=new T.LineBasicMaterial({color:0xe6e7e4});
 for(const mesh of parts){
  if(!mesh.visible)continue;
+ // Extrusion triangulation bridges between letter holes are not real edges.
+ // Draw the original machining contours instead of those triangulation seams.
+ if(mesh.userData.drawingPart==='back' && mesh.geometry.type==='ExtrudeGeometry'){
+  const {shapes,options}=mesh.geometry.parameters,points=[];
+  for(const shape of [].concat(shapes))for(const contour of [shape,...shape.holes]){
+   const path=contour.getPoints(48);
+   for(const z of [0,options.depth])for(let i=0;i<path.length;i++){
+    const a=path[i],b=path[(i+1)%path.length];
+    points.push(a.x,a.y,z,b.x,b.y,z);
+   }
+  }
+  const lines=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(points,3)),lineMaterial);
+  lines.applyMatrix4(mesh.matrixWorld);scene.add(lines);continue;
+ }
  const geo=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry;
  const a=geo.attributes.position,edges=new Map(),normalMatrix=new T.Matrix3().getNormalMatrix(mesh.matrixWorld);
  const key=v=>[v.x,v.y,v.z].map(n=>Math.round(n*10000)).join(',');
@@ -61,7 +91,8 @@ for(const mesh of parts){
 }
 renderer.render(scene,camera);
 // Coordinates used for the HTML/SVG leader-line overlay.
-window.drawingAnchors=Object.fromEntries(Object.entries({glass:[0,12,49],rim:[0,-15,36],case:[19,0,5],dial:[0,14,-18],movement:[0,-8,-34],back:[0,10,-55]}).map(([k,p])=>{
+const serialAngle=-(-.26+5.62-Math.PI*2)/2;
+window.drawingAnchors=Object.fromEntries(Object.entries({glass:[0,12,49],case:[19,0,3],hands:[0,10,27],dial:[0,14,-14],foundation:[0,12,-31],movement:[0,-8,-46],back:[Math.cos(serialAngle)*14.1,-Math.sin(serialAngle)*14.1,-66.745]}).map(([k,p])=>{
  const v=new T.Vector3(...p).project(camera);return[k,[(v.x+1)*600,(1-v.y)*300]];
 }));
 window.drawingReady=true;

@@ -63,6 +63,9 @@ export function createHeroFocus(renderer) {
                 gl_FragColor=vec4(combinedColor/max(combinedAlpha,0.00001),combinedAlpha);
                 #include <tonemapping_fragment>
                 #include <colorspace_fragment>
+                // Match the CSS #080808 backdrop at the edge of the opaque
+                // viewer light pool. Add the floor in output (sRGB) space.
+                gl_FragColor.rgb+=vec3(8.0/255.0)*pool*(1.0-alpha)*(1.0-0.30*shadow);
                 // Canvas uses premultiplied alpha, including defocused edges.
                 gl_FragColor.rgb*=gl_FragColor.a;
                 // Same principle as the archived banner: one-pixel dither in

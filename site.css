@@ -79,25 +79,25 @@ form input:not([type=checkbox]):focus,form textarea:focus{outline:none;border-co
 #warranty-form .button{background:#000;border-color:#000;color:#fff}
 #warranty-form .button:hover{background:#202020;border-color:#202020}
 .workshop-layout .author-photo img{filter:grayscale(1)}
-/* Editable vector plate; labels remain real, accessible HTML text. */
+/* Static assembly illustration with accessible specifications below. */
+.hero-banner,.model-section{background:#080808}
 .section.specs-section{background:#080808;color:#eee;padding-top:48px;padding-bottom:48px}
 .engineering-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;max-width:1440px;margin:auto}
 .engineering-heading p{text-align:right;font-size:15px;line-height:1.7;margin:0}
 .engineering-heading p span{color:#999;font-size:13px}
-.engineering-heading h2{font-size:clamp(34px,3.4vw,48px)}
-.engineering-plate{position:relative;max-width:950px;margin:24px auto 24px;aspect-ratio:1200/700}
-.engineering-drawing{display:block;position:absolute;left:5%;top:7.1429%;width:90%;height:auto}
-.engineering-leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.engineering-labels{margin:0}
-.engineering-labels>div{position:absolute;width:25%;line-height:1.45}
+.section:not(.contacts-section) h2{font-size:clamp(34px,3.4vw,48px)}
+.footer{background:#080808}
+.contacts-section,.preorder-section,.guarantee-section{background:#edf0f3}
+.light-geometry{position:relative;isolation:isolate;background:#edf0f3;overflow:hidden}
+.light-geometry-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.light-geometry>.section{background:transparent}
+.engineering-plate{max-width:1000px;margin:24px auto 36px}
+.engineering-drawing{display:block;width:100%;max-width:855px;height:auto;margin:auto}
+.engineering-labels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px;margin:28px 0 0}
+.engineering-labels>div{line-height:1.45;text-align:left}
 .engineering-labels dt{font-size:clamp(15px,1.25vw,18px);font-weight:500;letter-spacing:-.025em;margin-bottom:6px}
 .engineering-labels dd{margin:0 0 5px;color:#b1b1af;font-size:12px}
 .engineering-labels .engineering-aside{font-size:11px;color:#888}
-.engineering-glass{left:1.7%;top:6%}
-.engineering-dial{left:38.3%;top:-2%}
-.engineering-case{left:25%;top:88%}
-.engineering-movement{left:73.3%;top:88%}
-.engineering-back{right:1.7%;top:4.7%;text-align:right}
 .engineering-dimensions{display:grid;grid-template-columns:repeat(3,1fr);gap:8%;max-width:1000px;margin:10px auto 0}
 .engineering-dimensions>div{border-top:1px solid #5b5b59;position:relative;padding-top:20px}
 .engineering-dimensions>div::before,.engineering-dimensions>div::after{content:"";position:absolute;top:-5px;height:9px;width:1px;background:#888}
@@ -108,7 +108,7 @@ form input:not([type=checkbox]):focus,form textarea:focus{outline:none;border-co
 @media(max-width:760px){
  .section.specs-section{padding-top:48px;padding-bottom:48px}
  .engineering-heading{align-items:flex-start;flex-direction:column;gap:16px}.engineering-heading p{text-align:left;font-size:12px}.engineering-heading p span{font-size:11px}
- .engineering-plate{margin-top:24px;aspect-ratio:auto}.engineering-drawing{position:static;width:100%;height:auto}.engineering-leaders{display:none}
+ .engineering-plate{margin-top:24px}.engineering-drawing{width:100%;height:auto}
  .engineering-labels{display:grid;grid-template-columns:1fr 1fr;gap:28px 20px;margin-top:28px}
  .engineering-labels>div{position:static;width:auto;text-align:left}
  .engineering-labels dt{font-size:16px;margin-bottom:8px}.engineering-labels dd{font-size:12px;margin-bottom:8px}
